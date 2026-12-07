@@ -141,6 +141,14 @@
           <button type="button" id="btn-tate-apply" class="btn-primary">Apply</button>
           <button type="button" id="btn-tate-remove" class="btn-secondary">Remove</button>
         </div>
+        <!-- In-pane confirmation: Word add-ins block window.confirm. -->
+        <div id="tate-confirm" class="confirm-box" role="alertdialog" aria-labelledby="tate-confirm-msg" hidden>
+          <p id="tate-confirm-msg" class="confirm-msg"></p>
+          <div class="tool-row">
+            <button type="button" id="btn-tate-confirm-yes" class="btn-primary">Apply anyway</button>
+            <button type="button" id="btn-tate-confirm-no" class="btn-secondary">Cancel</button>
+          </div>
+        </div>
       </section>
 
       <!-- Emphasis -->

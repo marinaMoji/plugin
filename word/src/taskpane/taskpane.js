@@ -116,6 +116,36 @@ function wire(id, fn, doneMsg) {
   });
 }
 
+/**
+ * Yes/no inside the pane (Word add-ins block window.confirm: on Windows it
+ * returns false at once). Uses the #<prefix>-confirm block in taskpane.html.
+ * @returns {Promise<boolean>}
+ */
+function confirmInPane(prefix, message) {
+  const box = document.getElementById(`${prefix}-confirm`);
+  const msgEl = document.getElementById(`${prefix}-confirm-msg`);
+  const yes = document.getElementById(`btn-${prefix}-confirm-yes`);
+  const no = document.getElementById(`btn-${prefix}-confirm-no`);
+  if (!box || !msgEl || !yes || !no) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    msgEl.textContent = message;
+    box.hidden = false;
+    setStatus("Waiting for your answer…", "warn");
+    const done = (answer) => {
+      box.hidden = true;
+      yes.removeEventListener("click", onYes);
+      no.removeEventListener("click", onNo);
+      setStatus("Working…");
+      resolve(answer);
+    };
+    const onYes = () => done(true);
+    const onNo = () => done(false);
+    yes.addEventListener("click", onYes);
+    no.addEventListener("click", onNo);
+    yes.focus();
+  });
+}
+
 function wireHelpPops() {
   document.querySelectorAll(".info-btn[data-help]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -260,7 +290,11 @@ function wireAll() {
 
   wire("btn-warichu-apply", runWarichuApply, null);
   wire("btn-warichu-remove", runWarichuRemove, null);
-  wire("btn-tate-apply", () => runTatechuyokoApply(), null);
+  wire(
+    "btn-tate-apply",
+    () => runTatechuyokoApply({ confirm: (msg) => confirmInPane("tate", msg) }),
+    null
+  );
   wire("btn-tate-remove", runTatechuyokoRemove, null);
 
   wire(

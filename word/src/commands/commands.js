@@ -3,26 +3,44 @@
 import {
   runRenderKaeriten,
   runUnrenderKaeriten,
-  runRefreshKaeriten,
   runCopyPlainText,
 } from "../actions.js";
+import { whenOfficeReady } from "../officeReady.js";
 
-// Resolves once Office.js is up. Ribbon buttons can fire before that on Windows.
-const officeReady = Office.onReady(() => {});
+// commands.html loads office.js asynchronously, so when this file runs
+// `Office` may still be the stub the page created (no onReady). Calling
+// Office.onReady here would throw and stop the file before the handlers are
+// registered, so wait through whenOfficeReady (which tolerates the stub).
+let officeReadyPromise = null;
+function officeReady() {
+  if (!officeReadyPromise) {
+    officeReadyPromise = whenOfficeReady(45000).catch((err) => {
+      officeReadyPromise = null;
+      throw err;
+    });
+  }
+  return officeReadyPromise;
+}
 
 function notify(event, message) {
   if (message) console.warn("marinaMoji:", message);
-  event.completed();
+  try {
+    event?.completed?.();
+  } catch {
+    /* event already completed */
+  }
 }
 
 async function ribbonCall(event, fn) {
   try {
-    await officeReady;
-    await fn();
-    notify(event);
+    await officeReady();
+    const result = await fn();
+    // Copy plain returns a message when it could not reach the clipboard;
+    // the ribbon has no pane to show it in.
+    notify(event, typeof result === "string" ? result : null);
   } catch (err) {
     console.error("marinaMoji:", err);
-    notify(event, String(err));
+    notify(event, String((err && err.message) || err));
   }
 }
 
@@ -39,24 +57,30 @@ export async function copyPlainText(event) {
   await ribbonCall(event, runCopyPlainText);
 }
 
-globalThis.renderKaeriten = renderKaeriten;
-globalThis.unrenderKaeriten = unrenderKaeriten;
-globalThis.refreshKaeriten = refreshKaeriten;
-globalThis.copyPlainText = copyPlainText;
+const handlers = {
+  renderKaeriten,
+  unrenderKaeriten,
+  refreshKaeriten,
+  copyPlainText,
+};
 
-// Word on Windows looks handlers up through Office.actions, not only globals.
-try {
-  const names = {
-    renderKaeriten,
-    unrenderKaeriten,
-    refreshKaeriten,
-    copyPlainText,
-  };
-  Office.onReady(() => {
-    for (const [name, handler] of Object.entries(names)) {
+// ExecuteFunction looks the handlers up as globals.
+for (const [name, handler] of Object.entries(handlers)) {
+  globalThis[name] = handler;
+}
+
+// Newer Word builds also look handlers up through Office.actions.
+function associateActions() {
+  try {
+    if (typeof Office === "undefined" || !Office.actions?.associate) return;
+    for (const [name, handler] of Object.entries(handlers)) {
       Office.actions.associate(name, handler);
     }
-  });
-} catch (err) {
-  console.warn("marinaMoji: Office.actions.associate unavailable:", err);
+  } catch (err) {
+    console.warn("marinaMoji: Office.actions.associate unavailable:", err);
+  }
 }
+
+officeReady().then(associateActions, (err) =>
+  console.warn("marinaMoji: Office.js not ready for ribbon commands:", err)
+);

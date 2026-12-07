@@ -11,6 +11,7 @@
 
 import { isXmlSvgSupported } from "./wordSvgSpike.js";
 import { W } from "./wordEnums.js";
+import { shortcut } from "./platform.js";
 
 export const COMPOSED_TITLE = "marinaMoji composed character";
 const COMPOSED_TAG = "MARINAMOJI:ids=";
@@ -44,16 +45,23 @@ function looksLikeSvg(text) {
   return t.startsWith("<svg") || t.includes("<svg");
 }
 
-async function readSvgFromClipboard() {
+/**
+ * Read the composer's output from the clipboard.
+ * @returns {Promise<{ svg: string|null, text: string|null, readable: boolean }>}
+ *   readable is false when Word refused the pane access (always on Windows).
+ */
+async function readClipboard() {
+  let readable = false;
   // Prefer the MIME type the Qt composer sets.
   try {
     if (navigator.clipboard?.read) {
       const items = await navigator.clipboard.read();
+      readable = true;
       for (const item of items) {
         if (item.types.includes("image/svg+xml")) {
           const blob = await item.getType("image/svg+xml");
           const text = await blob.text();
-          if (looksLikeSvg(text)) return text;
+          if (looksLikeSvg(text)) return { svg: text, text: null, readable };
         }
       }
     }
@@ -63,12 +71,33 @@ async function readSvgFromClipboard() {
   try {
     if (navigator.clipboard?.readText) {
       const text = await navigator.clipboard.readText();
-      if (looksLikeSvg(text)) return text.trim();
+      readable = true;
+      if (looksLikeSvg(text)) return { svg: text.trim(), text: null, readable };
+      return { svg: null, text: text || null, readable };
     }
   } catch (err) {
     console.warn("marinaMoji: clipboard.readText failed", err);
   }
-  return null;
+  return { svg: null, text: null, readable };
+}
+
+/** Up to a few characters on one line: an encoded character from the composer. */
+function looksLikeEncodedChars(text) {
+  const t = String(text || "").trim();
+  if (!t || /[\r\n<]/.test(t)) return false;
+  return [...t].length <= 8;
+}
+
+/** Insert plain text at the caret (encoded characters have no drawing). */
+async function insertPlainTextAtCaret(text) {
+  const t = String(text).trim();
+  await Word.run(async (context) => {
+    const sel = context.document.getSelection();
+    const inserted = sel.insertText(t, W.insertReplace());
+    inserted.select("End");
+    await context.sync();
+  });
+  return `Inserted ${t} as text (an encoded character needs no drawing).`;
 }
 
 async function selectionFontSizePt() {
@@ -251,19 +280,28 @@ export async function runInsertComposedCharacter() {
     );
   }
 
-  const svg = await readSvgFromClipboard();
-  if (!svg) {
+  const { svg, text, readable } = await readClipboard();
+  if (svg) return insertComposedSvgText(svg);
+  if (looksLikeEncodedChars(text)) return insertPlainTextAtCaret(text);
+  if (readable) {
     return (
-      "Word did not let the pane read the clipboard. Press ⌘V in the paste " +
-      "box below (after clicking Insert in the composer)."
+      "The clipboard has no composed drawing. Click Insert in the character " +
+      "composer first. (An encoded character can simply be pasted into the " +
+      `document with ${shortcut("V")}.)`
     );
   }
-  return insertComposedSvgText(svg);
+  return (
+    "Word did not let the pane read the clipboard. Click Insert in the composer, " +
+    `then press ${shortcut("V")} in the paste box below. An encoded character ` +
+    `can also be pasted straight into the document with ${shortcut("V")}.`
+  );
 }
 
 /** Insert |svg| (text) at the caret; used by the button and by the paste box. */
 export async function insertComposedSvgText(svg) {
   if (!looksLikeSvg(svg)) {
+    // The composer copies an encoded character as plain text.
+    if (looksLikeEncodedChars(svg)) return insertPlainTextAtCaret(svg);
     return "That is not a composed drawing. Click Insert in the character composer, then paste.";
   }
   svg = svg.trim();

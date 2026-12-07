@@ -1,13 +1,18 @@
 /* global Office, Word */
 
 import { wordEnumsReady } from "./wordEnums.js";
+import { quitWordHint } from "./platform.js";
 
 const CATALOG_HINT =
   "Compléments shows a preview only — Word is not connected here. " +
   "Open a document, then Accueil → Kaeriten → Kaeriten pane.";
 
-const TIMEOUT_HINT =
-  "Word did not connect. Check your internet connection, quit Word (Cmd+Q), reopen the pane from Accueil → Kaeriten.";
+function timeoutHint() {
+  return (
+    `Word did not connect. Check your internet connection, ${quitWordHint()}, ` +
+    "then reopen the pane from Accueil → Kaeriten."
+  );
+}
 
 function hostConnected() {
   try {
@@ -74,7 +79,7 @@ export function whenOfficeReady(timeoutMs = 45000, { onSlow } = {}) {
       const msg =
         !hostConnected() && !wordApiAvailable()
           ? CATALOG_HINT
-          : TIMEOUT_HINT;
+          : timeoutHint();
       finish(() => reject(new Error(msg)));
     }, timeoutMs);
 

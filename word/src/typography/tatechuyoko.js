@@ -14,31 +14,44 @@ import {
   CONFIRM,
   REFUSE,
 } from "./tatechuyokoPolicy.js";
-import { patchSelectionOoxml } from "./wordHostOps.js";
+import { patchSelectionOoxml, wordRun } from "./wordHostOps.js";
 
 /**
- * @param {{ confirm?: (msg: string) => boolean }} [hooks]
+ * @param {{ confirm?: (msg: string) => boolean|Promise<boolean> }} [hooks]
+ *   confirm: asks the user to go ahead with a longer-than-usual selection.
+ *   Word add-ins block window.confirm (it returns false at once on Windows),
+ *   so the task pane passes its own in-pane confirmation. Without a hook the
+ *   answer is "no".
  */
 export async function runApplyTatechuyoko(hooks = {}) {
   const confirmFn =
-    typeof hooks.confirm === "function"
-      ? hooks.confirm
-      : (msg) =>
-          typeof window !== "undefined" && window.confirm
-            ? window.confirm(msg)
-            : false;
+    typeof hooks.confirm === "function" ? hooks.confirm : async () => false;
+
+  // Classify first and ask outside Word.run, so the document is not held
+  // while the user decides.
+  let text = "";
+  await wordRun(async (context) => {
+    const sel = context.document.getSelection();
+    sel.load("text");
+    await context.sync();
+    text = sel.text || "";
+  });
+
+  const decision = classifySelection(text);
+  if (decision.verdict === REFUSE) {
+    throw new Error(decision.message_en || "Cannot apply tate-chū-yoko.");
+  }
+  if (decision.verdict === CONFIRM) {
+    if (!(await confirmFn(decision.message_en))) {
+      throw new Error("Cancelled.");
+    }
+  }
 
   let applied = false;
   await patchSelectionOoxml(
-    ({ text, ooxml }) => {
-      const decision = classifySelection(text);
-      if (decision.verdict === REFUSE) {
-        throw new Error(decision.message_en || "Cannot apply tate-chū-yoko.");
-      }
-      if (decision.verdict === CONFIRM) {
-        if (!confirmFn(decision.message_en)) {
-          throw new Error("Cancelled.");
-        }
+    ({ text: current, ooxml }) => {
+      if (current !== text) {
+        throw new Error("The selection changed. Select the text again, then Apply.");
       }
       if (ooxmlHasWarichu(ooxml)) {
         throw new Error(

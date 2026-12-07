@@ -4,6 +4,19 @@ Version history for the Microsoft Word add-in (Kaeriten pane).
 
 ## Unreleased
 
+* **Ribbon (Windows and Mac):** Render, Unrender and Copy plain did nothing. The
+  command file called `Office.onReady` before office.js had loaded, which threw
+  and stopped the handlers from being registered.
+* **Ruby:** Remove and re-Apply (change the reading) work on Windows, where Word
+  shows ruby as a field and reports the selected text as empty; the base is now
+  read from the document's OOXML. The reading is centred and spread 1:2:1
+  (`distributeSpace`) instead of top/left-aligned, and the base keeps its font.
+* **Tate-chū-yoko:** 3–4 character selections are confirmed in the pane.
+  `window.confirm` is blocked in Word add-ins, so they always came out "Cancelled."
+* **Characters:** messages say Ctrl on Windows and ⌘ on Mac. Insert composed (and
+  the paste box) inserts an encoded character from the composer as plain text,
+  and the clipboard message explains that encoded characters can be pasted directly.
+
 ## 0.1.7 - 2026-10-29
 
 * **Task-pane redesign:** single compact panel (no tabs). Inputs sit beside

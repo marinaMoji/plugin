@@ -8,6 +8,8 @@ import { wordEnumsReady, W } from "../wordEnums.js";
 import {
   buildRubyReplaceOoxml,
   unwrapRubyInOoxml,
+  rubyBaseTextFromOoxml,
+  baseRunPropsFromOoxml,
   assertRubyApplyAllowed,
 } from "./rubyOoxml.js";
 import { ooxmlHasRuby } from "./eastAsianLayoutOoxml.js";
@@ -17,7 +19,14 @@ import {
   patchSelectionOoxml,
 } from "./wordHostOps.js";
 
+/** Base size (pt) recorded on an existing ruby, or null. */
+function existingRubyBasePt(ooxml) {
+  const m = /<w:hpsBaseText\b[^>]*w:val="(\d+)"/i.exec(ooxml || "");
+  return m ? Number(m[1]) / 2 : null;
+}
+
 /**
+ * Apply ruby, or replace the reading of a ruby that is already there.
  * @param {string} reading furigana / reading text
  */
 export async function runApplyRuby(reading) {
@@ -34,16 +43,29 @@ export async function runApplyRuby(reading) {
     sel.load("text");
     sel.font.load("size");
     await context.sync();
-    if (selectionTextIsEmpty(sel.text)) {
-      throw new Error("Select the base text that should receive a ruby reading.");
-    }
     const pkg = sel.getOoxml();
     await context.sync();
-    assertRubyApplyAllowed(pkg.value || "");
+    const ooxml = pkg.value || "";
+    // Word on Windows shows ruby as a field: selecting it reports empty text,
+    // so take the base from the OOXML whenever the selection already has ruby.
+    const hasRuby = ooxmlHasRuby(ooxml);
+    const baseText = hasRuby ? rubyBaseTextFromOoxml(ooxml) : sel.text || "";
+    if (selectionTextIsEmpty(baseText)) {
+      throw new Error("Select the base text that should receive a ruby reading.");
+    }
+    assertRubyApplyAllowed(ooxml);
+    // On a ruby the selection mixes base and reading sizes; use the recorded base.
+    const selPt =
+      sel.font && typeof sel.font.size === "number" && sel.font.size > 0
+        ? sel.font.size
+        : null;
     const basePt =
-      sel.font && typeof sel.font.size === "number" ? sel.font.size : 12;
-    const ooxml = buildRubyReplaceOoxml(sel.text, rt, { basePt });
-    sel.insertOoxml(ooxml, W.insertReplace());
+      (hasRuby && existingRubyBasePt(ooxml)) || selPt || 12;
+    const replacement = buildRubyReplaceOoxml(baseText.replace(/\r/g, ""), rt, {
+      basePt,
+      runProps: baseRunPropsFromOoxml(ooxml),
+    });
+    sel.insertOoxml(replacement, W.insertReplace());
     await context.sync();
   });
 
@@ -60,6 +82,10 @@ export async function runRemoveRuby() {
     }
     found = true;
     return unwrapRubyInOoxml(ooxml);
-  }, {});
+  }, {
+    // Ruby shows as a field on Windows and its selection text reads as empty;
+    // the OOXML check above decides instead.
+    allowEmpty: true,
+  });
   return found ? "Removed ruby." : "Done.";
 }

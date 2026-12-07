@@ -3,6 +3,7 @@
  * Tag stores source marks: MARINAMOJI:source=…
  */
 
+import { shortcut } from "./platform.js";
 import {
   findClusters,
   glyphsForMarks,
@@ -1725,7 +1726,7 @@ export async function unrenderKaeritenDocument(context, mappingData) {
   if (count === 0) {
     if (totalViews > 0) {
       throw new Error(
-        "Removed the kaeriten box but could not restore Unicode marks (㆒㆑). Press Undo (⌘Z), select the whole word including the kanji, then Unrender again—or type the marks after the kanji manually."
+        `Removed the kaeriten box but could not restore Unicode marks (㆒㆑). Press Undo (${shortcut("Z")}), select the whole word including the kanji, then Unrender again—or type the marks after the kanji manually.`
       );
     }
     throw new Error(

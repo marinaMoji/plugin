@@ -10,6 +10,7 @@ import {
   canonicalTextForExport,
 } from "./render.js";
 import { writeClipboardText } from "./clipboard.js";
+import { shortcut } from "./platform.js";
 import {
   runInsertComposedCharacter,
   insertComposedSvgText,
@@ -74,7 +75,7 @@ async function copyPayload(buildPayload) {
     return null;
   }
   return (
-    "Automatic copy failed. The text is in the box below — click it, then press ⌘C."
+    `Automatic copy failed. The text is in the box below — click it, then press ${shortcut("C")}.`
   );
 }
 

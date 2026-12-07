@@ -202,6 +202,25 @@ body {
   display: none !important;
 }
 
+/* In-pane yes/no (Word add-ins block window.confirm) */
+.confirm-box {
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--warn-bg);
+  border-left: 2px solid var(--copper);
+}
+
+.confirm-box[hidden] {
+  display: none !important;
+}
+
+.confirm-msg {
+  margin: 0 0 6px;
+}
+
 /* One horizontal strip: optional input + Apply + Remove (+ extras) */
 .tool-row {
   display: flex;
