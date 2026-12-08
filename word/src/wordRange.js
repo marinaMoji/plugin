@@ -4,7 +4,11 @@
  */
 
 import { W } from "./wordEnums.js";
-import { normalizeDisplayKey, normalizeMarksRun } from "./exportCore.js";
+import {
+  normalizeBreaks,
+  normalizeDisplayKey,
+  normalizeMarksRun,
+} from "./exportCore.js";
 
 /** Collapsed range at the gap immediately after a base character. */
 export function insertPointAfterBase(baseRange) {
@@ -221,7 +225,7 @@ export async function baseOffsetInWorkRange(context, workRange, baseRange) {
     const prefix = workStart.expandTo(baseStart);
     prefix.load("text");
     await context.sync();
-    return (prefix.text || "").replace(/\r/g, "").length;
+    return normalizeBreaks(prefix.text).length;
   } catch {
     return -1;
   }

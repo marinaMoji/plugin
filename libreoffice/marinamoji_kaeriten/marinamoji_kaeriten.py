@@ -5,6 +5,7 @@ Render / unrender kaeriten: 說㆒㆑者 ↔ anchored frames. Scope: selection o
 Shipped in the .oxt as a UNO Job (toolbar/menu) and optionally copied to user/Scripts/python by install.sh.
 """
 
+import contextlib
 import json
 import hashlib
 import os
@@ -684,11 +685,10 @@ def _current_page_style(doc):
 
 def _refresh_rendered_views(doc):
     """Refresh only existing rendered views; do not render new source marks."""
-    work = _get_document_range(doc)
     mapper = _MarkMapper()
-    _refresh_frames_in_place(doc, work, mapper)
-    _refresh_graphics_in_place(doc, work, mapper)
-    _refresh_composed_in_place(doc, work)
+    _refresh_frames_in_place(doc, None, mapper)
+    _refresh_graphics_in_place(doc, None, mapper)
+    _refresh_composed_in_place(doc, None)
 
 
 def toggle_page_writing_mode(*_args):
@@ -705,11 +705,12 @@ def toggle_page_writing_mode(*_args):
     except Exception:
         current = _WRITING_LR_TB
     next_mode = _WRITING_LR_TB if current in _VERTICAL_WRITING_MODES else _WRITING_TB_RL
-    try:
-        page.setPropertyValue("WritingMode", next_mode)
-    except Exception:
-        return
-    _refresh_rendered_views(doc)
+    with _single_undo(doc, "vertical"):
+        try:
+            page.setPropertyValue("WritingMode", next_mode)
+        except Exception:
+            return
+        _refresh_rendered_views(doc)
 
 
 def _is_vertical_writing(doc, cursor):
@@ -1181,8 +1182,8 @@ def _range_between(text, work_range, start_off, end_off):
     return r
 
 
-def _collect_mark_runs(text, work_range):
-    """Live cursors at each kaeriten run in the *body* text within work_range.
+def _collect_mark_runs(text, scope):
+    """Live cursors at each kaeriten run within scope, in |text| and its table cells.
 
     We enumerate paragraphs → text portions instead of doing offset arithmetic on
     work_range.getString(). An as-character frame is its own ("Frame") portion and
@@ -1199,6 +1200,10 @@ def _collect_mark_runs(text, work_range):
         return runs
     while para_enum.hasMoreElements():
         para = para_enum.nextElement()
+        if _is_table(para):
+            for name in para.getCellNames():
+                runs.extend(_collect_mark_runs(para.getCellByName(name), scope))
+            continue
         try:
             if not para.supportsService("com.sun.star.text.Paragraph"):
                 continue
@@ -1220,17 +1225,18 @@ def _collect_mark_runs(text, work_range):
                         start.goRight(m.start(), False)
                 except Exception:
                     continue
-                if not _range_contains(work_range, start):
+                if not _in_scope(scope, start):
                     continue
                 runs.append((start, m.group(0)))
     return runs
 
 
-def _format_clusters(text, work_range, mapper, doc):
+def _format_clusters(body, scope, mapper, doc):
     count = 0
     # Process last→first so removing/inserting earlier in the doc doesn't shift the
     # live cursors we still need to handle.
-    for start, marks in reversed(_collect_mark_runs(text, work_range)):
+    for start, marks in reversed(_collect_mark_runs(body, scope)):
+        text = start.getText()
         base = text.createTextCursorByRange(start)
         if not base.goLeft(1, True):
             continue
@@ -1254,17 +1260,17 @@ def _format_clusters(text, work_range, mapper, doc):
     return count
 
 
-def _refresh_frames_in_place(doc, work_range, mapper):
+def _refresh_frames_in_place(doc, scope, mapper):
     """Update existing frames, or convert them to images when image rendering is primary."""
-    text = doc.Text
     count = 0
     for frame, _marks in list(_iter_frames(doc)):
         try:
             anchor = frame.getAnchor()
         except Exception:
             continue
-        if not _range_contains(work_range, anchor):
+        if not _in_scope(scope, anchor):
             continue
+        text = anchor.getText()
         host_pt = _host_char_height_at_anchor(doc, text, anchor)
         mapper.apply_host_size(host_pt)
         vertical = _is_vertical_writing(
@@ -1311,17 +1317,17 @@ def _refresh_frames_in_place(doc, work_range, mapper):
     return count
 
 
-def _refresh_graphics_in_place(doc, work_range, mapper):
+def _refresh_graphics_in_place(doc, scope, mapper):
     """Redraw existing image views from source marks and current host size."""
-    text = doc.Text
     count = 0
     for graphic, marks in _iter_graphics(doc):
         try:
             anchor = graphic.getAnchor()
         except Exception:
             continue
-        if not _range_contains(work_range, anchor):
+        if not _in_scope(scope, anchor):
             continue
+        text = anchor.getText()
         host_pt = _host_char_height_at_anchor(doc, text, anchor)
         mapper.apply_host_size(host_pt)
         mapper.apply_host_font(_host_char_font_at_anchor(doc, text, anchor))
@@ -1394,31 +1400,151 @@ def _iter_views(doc):
 
 
 def _range_contains(work_range, point_range):
+    """True when point_range lies inside work_range (both in the same XText).
+
+    Only a text (body, cell, footnote…) can compare ranges, not a cursor or a
+    selection. It raises for a range that belongs to another text, which is
+    therefore not inside. compareRegionStarts/Ends(a, b) give 1 when b's edge is
+    after a's, -1 when it is before.
+    """
     try:
-        ws, ps = work_range.getStart(), point_range.getStart()
-        we, pe = work_range.getEnd(), point_range.getEnd()
-        if work_range.compareRegionStarts(ws, ps) > 0:
-            return False
-        if work_range.compareRegionEnds(we, pe) < 0:
-            return False
-        return True
+        text = work_range.getText()
+        return (
+            text.compareRegionStarts(work_range, point_range) >= 0
+            and text.compareRegionEnds(work_range, point_range) <= 0
+        )
     except Exception:
+        return False
+
+
+def _is_table(element):
+    try:
+        return element.supportsService("com.sun.star.text.TextTable")
+    except Exception:
+        return False
+
+
+def _tables_in_range(work_range):
+    """Names of the tables a selection runs across."""
+    names = set()
+    try:
+        enum = work_range.createEnumeration()
+        while enum.hasMoreElements():
+            element = enum.nextElement()
+            if _is_table(element):
+                names.add(element.getName())
+    except Exception:
+        pass
+    return names
+
+
+def _in_scope(scope, point_range):
+    """scope: None for the whole document, else a list of selected ranges."""
+    if scope is None:
         return True
+    table_name = None
+    try:
+        table = point_range.getPropertyValue("TextTable")
+        if table is not None:
+            table_name = table.getName()
+    except Exception:
+        pass
+    for work_range in scope:
+        if _range_contains(work_range, point_range):
+            return True
+        if table_name and table_name in _tables_in_range(work_range):
+            return True
+    return False
 
 
-def _show_source(doc, work_range):
-    text = doc.Text
+def _column_index(letters):
+    # Writer names columns A…Z, then a…z, then AA…
+    index = 0
+    for ch in letters:
+        digit = ord(ch) - ord("A") if ch.isupper() else ord(ch) - ord("a") + 26
+        index = index * 52 + digit + 1
+    return index
+
+
+def _cell_position(name):
+    m = re.match(r"([A-Za-z]+)(\d+)", name or "")
+    if not m:
+        return None
+    return _column_index(m.group(1)), int(m.group(2))
+
+
+def _selected_cells(table, range_name):
+    """Cursors over the text of each cell in a table selection such as "A1:B2"."""
+    corners = [_cell_position(part) for part in range_name.split(":")]
+    if not corners or None in corners:
+        return []
+    columns = [c for c, _ in corners]
+    rows = [r for _, r in corners]
+    cursors = []
+    for name in table.getCellNames():
+        position = _cell_position(name)
+        if position is None:
+            continue
+        column, row = position
+        if min(columns) <= column <= max(columns) and min(rows) <= row <= max(rows):
+            cursor = table.getCellByName(name).createTextCursor()
+            cursor.gotoStart(False)
+            cursor.gotoEnd(True)
+            cursors.append(cursor)
+    return cursors
+
+
+def _selection_scope(doc):
+    """What Render / Unrender act on: None (nothing selected → whole document)
+    or a list of ranges. An empty list means "act on nothing".
+    """
+    controller = doc.getCurrentController()
+    if controller is None:
+        return None
+    sel = controller.getSelection()
+    if sel is None:
+        return None
+    # Cells selected in a table.
+    if hasattr(sel, "getRangeName"):
+        try:
+            table = controller.getViewCursor().getPropertyValue("TextTable")
+            return _selected_cells(table, sel.getRangeName())
+        except Exception:
+            return []
+    # A rendered view (picture or frame) clicked on: just that one.
+    try:
+        if sel.supportsService("com.sun.star.text.TextGraphicObject") or sel.supportsService(
+            "com.sun.star.text.TextFrame"
+        ):
+            return [sel.getAnchor()]
+    except AttributeError:
+        pass
+    if hasattr(sel, "getString"):
+        return [sel] if _range_text(sel) else None
+    try:
+        ranges = [sel.getByIndex(i) for i in range(sel.getCount())]
+    except AttributeError:
+        return None
+    # A bare caret is one empty range.
+    if len(ranges) == 1 and not _range_text(ranges[0]) and not _tables_in_range(ranges[0]):
+        return None
+    return ranges
+
+
+def _show_source(doc, scope):
     to_restore = []
     for view, marks in _iter_views(doc):
         try:
             anchor = view.getAnchor()
         except Exception:
             continue
-        if _range_contains(work_range, anchor):
+        if _in_scope(scope, anchor):
             to_restore.append((view, marks))
     count = 0
     for view, marks in to_restore:
-        cursor = text.createTextCursorByRange(view.getAnchor())
+        anchor = view.getAnchor()
+        text = anchor.getText()
+        cursor = text.createTextCursorByRange(anchor)
         text.insertString(cursor, marks, False)
         text.removeTextContent(view)
         count += 1
@@ -1433,79 +1559,50 @@ def _work_range(doc):
     return _get_document_range(doc)
 
 
-def _char_index_in_range(work_range, position):
-    """Character offset of position from the start of work_range."""
-    text = work_range.getText()
-    start = work_range.getStart()
-    cur = text.createTextCursorByRange(start)
-    cur.gotoRange(position, True)
-    return len(cur.getString())
-
-
-def _canonical_text_in_range(doc, work_range):
-    """
-    Unicode source for export: plain text plus marks from marinaMoji frames in range.
-    """
+def _portion_text(portion):
+    """A text portion as source text: a rendered view becomes its marks."""
+    if portion.TextPortionType != "Frame":
+        return portion.getString()
+    contents = portion.createContentEnumeration("com.sun.star.text.TextContent")
     parts = []
-    try:
-        enum = work_range.createEnumeration()
-        while enum.hasMoreElements():
-            portion = enum.nextElement()
-            ptype = portion.TextPortionType
-            if ptype == "Text":
-                parts.append(portion.getString())
-            elif ptype == "Frame":
-                frame = portion.TextFrame
-                marks = _decode_desc(frame.getPropertyValue("Description"))
-                if marks:
-                    parts.append(marks)
-                else:
-                    parts.append(portion.getString())
-            elif ptype in ("Graphic", "TextContent"):
-                content = None
-                for attr in ("TextContent", "TextGraphicObject"):
-                    try:
-                        content = getattr(portion, attr)
-                        break
-                    except Exception:
-                        pass
-                marks = _marks_from_text_content(content) if content is not None else None
-                parts.append(marks if marks else portion.getString())
-            else:
-                parts.append(portion.getString())
-        return "".join(parts)
-    except Exception:
-        pass
+    while contents.hasMoreElements():
+        content = contents.nextElement()
+        marks = _marks_from_text_content(content)
+        if marks is None:
+            try:
+                marks = _decode_desc(content.getPropertyValue("Description"))
+            except Exception:
+                marks = None
+        if marks:
+            parts.append(marks)
+    return "".join(parts)
 
-    plain = work_range.getString()
-    inserts = []
-    for view, marks in _iter_views(doc):
-        try:
-            anchor = view.getAnchor()
-        except Exception:
+
+def _canonical_text_in_range(work_range):
+    """
+    Unicode source for export: plain text, with rendered views turned back into
+    their marks. One line per paragraph and per table cell.
+    """
+    lines = []
+    enum = work_range.createEnumeration()
+    while enum.hasMoreElements():
+        element = enum.nextElement()
+        if _is_table(element):
+            for name in element.getCellNames():
+                lines.append(_canonical_text_in_range(element.getCellByName(name)))
             continue
-        if not _range_contains(work_range, anchor):
-            continue
-        inserts.append((_char_index_in_range(work_range, anchor), marks))
-    if not inserts:
-        return plain
-    # An in-line view leaves no placeholder in getString(): the marks simply go in at
-    # the index of the text before them.
-    inserts.sort(key=lambda item: item[0])
-    out = []
-    pos = 0
-    for idx, marks in inserts:
-        idx = max(pos, min(idx, len(plain)))
-        out.append(plain[pos:idx])
-        out.append(marks)
-        pos = idx
-    out.append(plain[pos:])
-    return "".join(out)
+        portions = element.createEnumeration()
+        parts = []
+        while portions.hasMoreElements():
+            parts.append(_portion_text(portions.nextElement()))
+        lines.append("".join(parts))
+    return "\n".join(lines)
 
 
 def _canonical_text_for_export(doc):
-    work = _work_range(doc)
-    text = _canonical_text_in_range(doc, work)
+    scope = _selection_scope(doc)
+    ranges = [doc.Text] if scope is None else scope
+    text = "\n".join(_canonical_text_in_range(r) for r in ranges)
     if not text.strip():
         return None
     return text
@@ -1605,7 +1702,7 @@ def _export_is_full_document(doc):
     return _get_selection_range(doc) is None
 
 
-def _refresh_composed_in_place(doc, work_range):
+def _refresh_composed_in_place(doc, scope):
     """Resize composer drawings to the current font size at their position.
 
     Keeps each drawing's aspect ratio; only the height follows the text.
@@ -1616,7 +1713,6 @@ def _refresh_composed_in_place(doc, work_range):
         return 0
     if graphics is None:
         return 0
-    text = doc.Text
     count = 0
     for i in range(graphics.getCount()):
         try:
@@ -1624,8 +1720,9 @@ def _refresh_composed_in_place(doc, work_range):
             if graphic.getPropertyValue("Title") != _COMPOSED_NAME:
                 continue
             anchor = graphic.getAnchor()
-            if not _range_contains(work_range, anchor):
+            if not _in_scope(scope, anchor):
                 continue
+            text = anchor.getText()
             host_pt = _host_char_height_at_anchor(doc, text, anchor)
             if not host_pt:
                 continue
@@ -1642,11 +1739,48 @@ def _refresh_composed_in_place(doc, work_range):
     return count
 
 
-def _render_in_scope(doc, work_range, mapper):
-    n_new = _format_clusters(doc.Text, work_range, mapper, doc)
-    n_updated = _refresh_frames_in_place(doc, work_range, mapper)
-    n_updated += _refresh_graphics_in_place(doc, work_range, mapper)
-    n_updated += _refresh_composed_in_place(doc, work_range)
+_UNDO_TITLES = {
+    "render": {
+        "en": "Render kaeriten",
+        "fr": "Afficher les kaeriten",
+        "ja": "返り点を表示",
+    },
+    "unrender": {
+        "en": "Unrender kaeriten",
+        "fr": "Revenir aux caractères kaeriten",
+        "ja": "返り点を文字に戻す",
+    },
+    "vertical": {
+        "en": "Toggle vertical writing",
+        "fr": "Basculer l’écriture verticale",
+        "ja": "縦書きの切り替え",
+    },
+}
+
+
+@contextlib.contextmanager
+def _single_undo(doc, key):
+    """Make everything done inside one step in Edit → Undo."""
+    manager = None
+    try:
+        titles = _UNDO_TITLES[key]
+        lang = _about._ui_lang(doc) if _about is not None else "en"
+        manager = doc.getUndoManager()
+        manager.enterUndoContext(titles.get(lang) or titles["en"])
+    except Exception:
+        manager = None
+    try:
+        yield
+    finally:
+        if manager is not None:
+            manager.leaveUndoContext()
+
+
+def _render_in_scope(doc, scope, mapper):
+    n_new = _format_clusters(doc.Text, scope, mapper, doc)
+    n_updated = _refresh_frames_in_place(doc, scope, mapper)
+    n_updated += _refresh_graphics_in_place(doc, scope, mapper)
+    n_updated += _refresh_composed_in_place(doc, scope)
     return n_new, n_updated
 
 
@@ -1656,9 +1790,10 @@ def render_kaeriten(*_args):
         doc = _get_document()
     except RuntimeError:
         return
-    work = _work_range(doc)
+    scope = _selection_scope(doc)
     mapper = _MarkMapper()
-    _render_in_scope(doc, work, mapper)
+    with _single_undo(doc, "render"):
+        _render_in_scope(doc, scope, mapper)
 
 
 def unrender_kaeriten(*_args):
@@ -1667,8 +1802,9 @@ def unrender_kaeriten(*_args):
         doc = _get_document()
     except RuntimeError:
         return
-    work = _work_range(doc)
-    _show_source(doc, work)
+    scope = _selection_scope(doc)
+    with _single_undo(doc, "unrender"):
+        _show_source(doc, scope)
 
 
 _COMPOSED_NAME = "marinaMoji_composed_character"

@@ -5,6 +5,10 @@ Version numbers match `marinamoji_kaeriten/description.xml`.
 
 ## Unreleased
 
+* **Selection:** Render and Unrender act on the selection only (text, table cells,
+  or a clicked view). Before, they changed the whole document.
+* **Tables:** Render formats marks inside table cells, and Copy plain includes them.
+* **Undo:** one Render, Unrender or vertical-writing toggle is one Undo step.
 * **Windows/Linux toolbar theme:** listen on the document frame's StyleSettings
   (not a synthetic child window, which never saw Appearance updates on Windows).
   If FaceColor is missing, fall back to the Appearance config value, then on

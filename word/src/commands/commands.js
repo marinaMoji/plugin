@@ -6,6 +6,7 @@ import {
   runCopyPlainText,
 } from "../actions.js";
 import { whenOfficeReady } from "../officeReady.js";
+import { copyFailedMessage, showRibbonMessage } from "./ribbonMessage.js";
 
 // commands.html loads office.js asynchronously, so when this file runs
 // `Office` may still be the stub the page created (no onReady). Calling
@@ -22,25 +23,22 @@ function officeReady() {
   return officeReadyPromise;
 }
 
-function notify(event, message) {
-  if (message) console.warn("marinaMoji:", message);
+async function ribbonCall(event, fn) {
+  let message = null;
+  try {
+    await officeReady();
+    const result = await fn();
+    // Only Copy plain returns text: it could not reach the clipboard.
+    if (typeof result === "string") message = copyFailedMessage();
+  } catch (err) {
+    console.error("marinaMoji:", err);
+    message = String((err && err.message) || err);
+  }
+  if (message) await showRibbonMessage(message);
   try {
     event?.completed?.();
   } catch {
     /* event already completed */
-  }
-}
-
-async function ribbonCall(event, fn) {
-  try {
-    await officeReady();
-    const result = await fn();
-    // Copy plain returns a message when it could not reach the clipboard;
-    // the ribbon has no pane to show it in.
-    notify(event, typeof result === "string" ? result : null);
-  } catch (err) {
-    console.error("marinaMoji:", err);
-    notify(event, String((err && err.message) || err));
   }
 }
 

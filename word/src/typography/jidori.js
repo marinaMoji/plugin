@@ -15,6 +15,14 @@ import { ooxmlHasWarichu } from "./eastAsianLayoutOoxml.js";
 import { patchSelectionOoxml } from "./wordHostOps.js";
 
 /**
+ * Word treats neighbouring runs with the same fitText id as one region, so each
+ * Apply needs its own.
+ */
+function newFitTextId() {
+  return 1 + Math.floor(Math.random() * 0x7ffffffe);
+}
+
+/**
  * @param {number} nCells target fullwidth cells
  */
 export async function runApplyJidori(nCells) {
@@ -40,7 +48,7 @@ export async function runApplyJidori(nCells) {
         );
       }
       const twips = fitTextTwipsForCells(n, fontSize || 12);
-      return applyFitTextInOoxml(ooxml, twips, 1);
+      return applyFitTextInOoxml(ooxml, twips, newFitTextId());
     },
     { loadFontSize: true }
   );

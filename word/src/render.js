@@ -9,6 +9,7 @@ import {
   glyphsForMarks,
   mappingByChar,
   buildCanonicalPlainText,
+  normalizeBreaks,
   buildDisplayToMarksMap,
   findOrphanViewClusters,
   normalizeDisplayKey,
@@ -1930,8 +1931,7 @@ async function exportTupleForView(
   workRange,
   viewRange,
   marks,
-  displayText,
-  byChar
+  displayText
 ) {
   const resolved = String(marks || "").replace(/\s/g, "");
   if (!resolved) return null;
@@ -1942,12 +1942,11 @@ async function exportTupleForView(
   const baseChar = (baseRange.text || "").replace(/\r/g, "");
   if (!baseChar) return null;
   const index = await baseOffsetInWorkRange(context, workRange, baseRange);
-  const display =
-    displayText || glyphsForMarks(resolved, byChar);
   return {
     baseChar,
     marks: resolved,
-    displayText: display,
+    // Only glyphs that are part of the range text; see findExportSpanEnd.
+    displayText: displayText || "",
     index,
     position: index >= 0 ? index : -1,
   };
@@ -1962,43 +1961,40 @@ async function readCanonicalTextInRange(
   boxItems,
   pictureItems = []
 ) {
-  const byChar = mappingByChar(mappingData);
   workRange.load("text");
   await context.sync();
-  const raw = (workRange.text || "").replace(/\r/g, "");
+  const raw = normalizeBreaks(workRange.text);
 
   if (!ccItems.length && !boxItems.length && !pictureItems.length) {
     return raw;
   }
 
-  for (const cc of ccItems) {
-    cc.getRange().load("text");
-  }
-  for (const { shape } of boxItems) {
-    shape.body.load("text");
-  }
+  // Keep each range: a second getRange() is a new object with nothing loaded.
+  const ccRanges = ccItems.map(({ cc }) => {
+    const range = cc.getRange();
+    range.load("text");
+    return range;
+  });
   await context.sync();
 
   const tuples = [];
-  for (const { cc, marks } of ccItems) {
+  for (const [i, { marks }] of ccItems.entries()) {
     const t = await exportTupleForView(
       context,
       workRange,
-      cc.getRange(),
+      ccRanges[i],
       marks,
-      cc.getRange().text,
-      byChar
+      ccRanges[i].text
     );
     if (t) tuples.push(t);
   }
-  for (const { shape, marks, displayText } of boxItems) {
+  for (const { shape, marks } of boxItems) {
     const t = await exportTupleForView(
       context,
       workRange,
       shape.body.getRange(),
       marksFromShape(shape, null, "") || marks,
-      displayText || shape.body.text,
-      byChar
+      ""
     );
     if (t) tuples.push(t);
   }
@@ -2008,8 +2004,7 @@ async function readCanonicalTextInRange(
       workRange,
       pic.getRange(W.rangeWhole()),
       marks,
-      "",
-      byChar
+      ""
     );
     if (t) tuples.push(t);
   }

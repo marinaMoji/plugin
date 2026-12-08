@@ -123,6 +123,14 @@ export function findClusters(text) {
   return out;
 }
 
+/**
+ * Word ends a paragraph with "\r". Offsets into the text stay valid: "\r" and
+ * "\n" are one character each (a "\r\n" pair counts once on both sides).
+ */
+export function normalizeBreaks(text) {
+  return String(text ?? "").replace(/\r\n?/g, "\n");
+}
+
 export function exportPlainText(text) {
   return text || "";
 }
@@ -169,34 +177,30 @@ export function substituteKaeritenViewInText(text, baseChar, marks, displayText)
   return text;
 }
 
-/** End index in plain text of rendered view span (exclusive); keeps following kanji. */
+/**
+ * End index in plain text of rendered view span (exclusive); keeps following kanji.
+ * |displayText| is the view's glyphs only when they are part of the text (content
+ * controls), "" for pictures and boxes. The glyphs (一, 上, 下…) are ordinary
+ * kanji too, so they are consumed at most once.
+ */
 export function findExportSpanEnd(text, afterBase, displayText) {
-  let end = afterBase;
-  const display = String(displayText ?? "").replace(/\r/g, "");
-  const compact = display.replace(/\s/g, "");
-  const lines = display.split("\n").filter((l) => l.length > 0);
+  const display = normalizeBreaks(displayText);
+  const forms = [
+    display,
+    display.replace(/\s/g, ""),
+    display.split("\n").join(""),
+    display.split("\n").join("\u000b"),
+  ].filter((f) => f.length > 0);
 
-  while (end < text.length) {
-    const ch = text[end];
-    if (ch === OBJECT_REPLACEMENT) {
-      end += 1;
-      continue;
-    }
-    if (compact && text.slice(end, end + compact.length) === compact) {
-      end += compact.length;
-      continue;
-    }
-    if (display && text.slice(end, end + display.length) === display) {
-      end += display.length;
-      continue;
-    }
-    if (lines.length > 1 && text.slice(end, end + lines.join("").length) === lines.join("")) {
-      end += lines.join("").length;
-      continue;
-    }
-    break;
-  }
-  return end;
+  const skipObjects = (from) => {
+    let end = from;
+    while (text[end] === OBJECT_REPLACEMENT) end += 1;
+    return end;
+  };
+
+  const end = skipObjects(afterBase);
+  const shown = forms.find((f) => text.startsWith(f, end));
+  return shown ? skipObjects(end + shown.length) : end;
 }
 
 /**
@@ -204,7 +208,7 @@ export function findExportSpanEnd(text, afterBase, displayText) {
  * @param {Array<{ index: number, baseChar: string, marks: string, displayText?: string }>} views
  */
 export function spliceCanonicalViewsIntoText(rawText, views) {
-  let text = String(rawText ?? "").replace(/\r/g, "");
+  let text = normalizeBreaks(rawText);
   const sorted = [...views]
     .filter((v) => v.index >= 0 && v.baseChar && v.marks)
     .sort((a, b) => b.index - a.index);
@@ -223,27 +227,22 @@ export function spliceCanonicalViewsIntoText(rawText, views) {
 }
 
 /**
- * Apply view substitutions from end of string toward start (stable indices).
+ * Put the marks of every view back into the text: at its offset when that is
+ * known, otherwise by looking for the view after its base character.
  */
 export function buildCanonicalPlainText(rawText, viewTuples) {
-  let text = String(rawText ?? "").replace(/\r/g, "");
-  const sorted = [...viewTuples].sort(
-    (a, b) => (b.position ?? -1) - (a.position ?? -1)
-  );
-  for (const { baseChar, marks, displayText } of sorted) {
-    text = substituteKaeritenViewInText(text, baseChar, marks, displayText);
+  const raw = normalizeBreaks(rawText);
+  const placed = [];
+  const unplaced = [];
+  for (const t of viewTuples) {
+    const known = t.index != null && t.index >= 0 && raw.startsWith(t.baseChar, t.index);
+    (known ? placed : unplaced).push(t);
   }
 
-  const forSplice = viewTuples
-    .filter((t) => t.index != null && t.index >= 0)
-    .map((t) => ({
-      index: t.index,
-      baseChar: t.baseChar,
-      marks: t.marks,
-      displayText: t.displayText,
-    }));
-  if (forSplice.length) {
-    text = spliceCanonicalViewsIntoText(text, forSplice);
+  let text = spliceCanonicalViewsIntoText(raw, placed);
+  unplaced.sort((a, b) => (b.position ?? -1) - (a.position ?? -1));
+  for (const { baseChar, marks, displayText } of unplaced) {
+    text = substituteKaeritenViewInText(text, baseChar, marks, displayText);
   }
   return text;
 }

@@ -119,4 +119,20 @@ assert.equal(ooxmlHasFitText(fit), true);
 const noFit = clearFitTextInOoxml(fit);
 assert.equal(ooxmlHasFitText(noFit), false);
 
+// Only the selected text runs change: not styles, not the paragraph mark.
+const styles =
+  '<pkg:part pkg:name="/word/styles.xml"><w:rPr><w:sz w:val="21"/></w:rPr></pkg:part>';
+const pkgXml =
+  '<pkg:part pkg:name="/word/document.xml"><w:p><w:pPr><w:rPr><w:b/></w:rPr></w:pPr>' +
+  '<w:r><w:rPr/><w:t>甲</w:t></w:r><w:r><w:t>乙</w:t></w:r>' +
+  '<w:r><w:rPr><w:i/><w:rPrChange><w:rPr><w:u/></w:rPr></w:rPrChange></w:rPr><w:t>丙</w:t></w:r>' +
+  "</w:p></pkg:part>" +
+  styles;
+const scoped = applyWarichuInOoxml(pkgXml);
+assert.equal(scoped.match(/eastAsianLayout/g).length, 3);
+assert.ok(scoped.includes(styles));
+assert.ok(scoped.includes("<w:pPr><w:rPr><w:b/></w:rPr></w:pPr>"));
+assert.ok(scoped.includes("<w:rPrChange><w:rPr><w:u/></w:rPr></w:rPrChange>"));
+assert.equal(ooxmlHasWarichu(scoped), true);
+assert.equal(ooxmlHasWarichu(styles.replace("<w:sz", '<w:eastAsianLayout w:combine="1"/><w:sz')), false);
 console.log("test_typography: ok");

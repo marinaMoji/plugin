@@ -4,48 +4,22 @@
  */
 
 import { styleToEmVal } from "./emphasisStyles.js";
-
-const EM_SELF =
-  /<w:em\b[^>]*?(?:\/>|>\s*<\/w:em>)/gi;
+import { setRunPropElement } from "./runPropsOoxml.js";
 
 function emElement(emVal) {
   return `<w:em w:val="${emVal}"/>`;
 }
 
 /**
- * Set or replace `w:em` on every text run in the package XML.
+ * Set or replace `w:em` on every text run of the selection.
  * @param {string} ooxml
  * @param {string} emVal ST_Em: dot | comma | circle | underDot | none
  * @returns {string}
  */
 export function setEmValInOoxml(ooxml, emVal) {
-  if (typeof ooxml !== "string" || !ooxml) {
-    throw new Error("OOXML package is empty.");
-  }
   const val = String(emVal || "").trim();
   if (!val) throw new Error("Missing emphasis value.");
-
-  const el = emElement(val);
-  let out = ooxml.replace(EM_SELF, el);
-
-  out = out.replace(
-    /<w:rPr(\s[^>]*)?>([\s\S]*?)<\/w:rPr>/gi,
-    (match, attrs, inner) => {
-      if (/<w:em\b/i.test(inner)) return match;
-      return `<w:rPr${attrs || ""}>${el}${inner}</w:rPr>`;
-    }
-  );
-
-  out = out.replace(
-    /<w:r(\s[^>]*)?>((?:(?!<\/w:r>)[\s\S])*?)<\/w:r>/gi,
-    (match, attrs, body) => {
-      if (/<w:rPr\b/i.test(body)) return match;
-      if (!/<w:t[\s>]/i.test(body)) return match;
-      return `<w:r${attrs || ""}><w:rPr>${el}</w:rPr>${body}</w:r>`;
-    }
-  );
-
-  return out;
+  return setRunPropElement(ooxml, "em", emElement(val));
 }
 
 /** Apply a marinaMoji semantic style id. */

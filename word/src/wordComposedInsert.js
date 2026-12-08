@@ -141,28 +141,53 @@ function idsFromSvg(svg) {
   return m ? m[1] : "composed";
 }
 
-async function tagInsertedPicture(idsLabel, hostPt) {
+/** Inline pictures of the caret's paragraph: before the caret, selected, total. */
+async function countPicturesAtCaret() {
   try {
+    let counts = null;
     await Word.run(async (context) => {
       const sel = context.document.getSelection();
-      const selPics = sel.inlinePictures;
-      selPics.load("items");
+      const para = sel.paragraphs.getFirst();
+      const before = para
+        .getRange(W.rangeStart())
+        .expandTo(sel.getRange(W.rangeStart()));
+      const lists = [before, sel, para].map((r) => r.inlinePictures);
+      lists.forEach((list) => list.load("items"));
       await context.sync();
-      let items = selPics.items;
-      if (!items.length) {
-        const paraPics = sel.paragraphs.getFirst().inlinePictures;
-        paraPics.load("items");
-        await context.sync();
-        items = paraPics.items;
+      const [b, s, total] = lists.map((list) => list.items.length);
+      counts = { before: b, selected: s, total };
+    });
+    return counts;
+  } catch (err) {
+    console.warn("marinaMoji: could not count the pictures", err);
+    return null;
+  }
+}
+
+/**
+ * Where the picture just inserted sits among its paragraph's pictures, or -1
+ * when that cannot be told for certain (it then must be left alone: the others
+ * may be the user's figures, or kaeriten whose marks live in the alt text).
+ */
+export function newPictureIndex(counts, totalAfter) {
+  if (!counts || totalAfter !== counts.total - counts.selected + 1) return -1;
+  return counts.before;
+}
+
+async function tagInsertedPicture(idsLabel, hostPt, counts) {
+  try {
+    await Word.run(async (context) => {
+      const paraPics = context.document
+        .getSelection()
+        .paragraphs.getFirst().inlinePictures;
+      paraPics.load("items/altTextDescription");
+      await context.sync();
+      const index = newPictureIndex(counts, paraPics.items.length);
+      const pic = paraPics.items[index];
+      if (!pic || String(pic.altTextDescription || "").includes("MARINAMOJI:")) {
+        console.warn("marinaMoji: could not find the picture just inserted");
+        return;
       }
-      if (!items.length) {
-        const bodyPics = context.document.body.inlinePictures;
-        bodyPics.load("items");
-        await context.sync();
-        items = bodyPics.items;
-      }
-      if (!items.length) return;
-      const pic = items[items.length - 1];
       pic.altTextTitle = COMPOSED_TITLE;
       pic.altTextDescription = `MARINAMOJI:ids=${idsLabel}`;
       await context.sync();
@@ -306,8 +331,9 @@ export async function insertComposedSvgText(svg) {
   }
   svg = svg.trim();
   const hostPt = await selectionFontSizePt();
+  const counts = await countPicturesAtCaret();
   await setSelectedSvg(svg, composedMetrics(hostPt).sizePt);
   const ids = idsFromSvg(svg);
-  await tagInsertedPicture(ids, hostPt);
+  await tagInsertedPicture(ids, hostPt, counts);
   return `Inserted composed character (${ids}) at ~${hostPt} pt.`;
 }

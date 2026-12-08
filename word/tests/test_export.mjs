@@ -107,6 +107,25 @@ assert.equal(
 assert.equal(findExportSpanEnd("問\uFFFC題", 1, "一\nレ"), 2);
 assert.equal(findExportSpanEnd("問題", 1, "一\nレ"), 1);
 
+// Mark glyphs are ordinary kanji: a real one after a picture view must survive.
+const pictureView = (baseChar, marks, index = 0) => [
+  { baseChar, marks, displayText: "", index, position: index },
+];
+assert.equal(buildCanonicalPlainText("第一章", pictureView("第", "㆒")), "第㆒一章");
+assert.equal(buildCanonicalPlainText("第\uFFFC一章", pictureView("第", "㆒")), "第㆒一章");
+assert.equal(buildCanonicalPlainText("天下太平", pictureView("天", "㆘")), "天㆘下太平");
+assert.equal(buildCanonicalPlainText("不知不覺", pictureView("不", "㆑", 2)), "不知不㆑覺");
+// Paragraph breaks survive, and views after one still land in the right place.
+assert.equal(buildCanonicalPlainText("甲乙\r丙丁\r", []), "甲乙\n丙丁\n");
+assert.equal(buildCanonicalPlainText("甲乙\r丙丁", pictureView("丙", "㆒", 3)), "甲乙\n丙㆒丁");
+// A content control shows its glyph once; the same kanji after it stays.
+assert.equal(
+  buildCanonicalPlainText("第一一章", [
+    { baseChar: "第", marks: "㆒", displayText: "一", index: 0, position: 0 },
+  ]),
+  "第㆒一章"
+);
+
 const lookup = buildDisplayToMarksMap(byChar);
 assert.equal(lookup.get(normalizeDisplayKey("一\n上")), "㆒㆖");
 assert.equal(

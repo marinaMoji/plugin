@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>marinaMoji</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <style>
+    body { font: 14px/1.5 "Segoe UI", -apple-system, sans-serif; margin: 16px; }
+    p { white-space: pre-wrap; }
+    button { display: block; margin-left: auto; padding: 4px 24px; }
+  </style>
+</head>
+<body>
+  <p id="message" role="alert"></p>
+  <button type="button" id="ok">OK</button>
+  <script>
+    document.getElementById("message").textContent =
+      new URLSearchParams(window.location.hash.slice(1)).get("m") || "";
+    document.getElementById("ok").addEventListener("click", function () {
+      Office.onReady(function () {
+        Office.context.ui.messageParent("close");
+      });
+    });
+  </script>
+</body>
+</html>

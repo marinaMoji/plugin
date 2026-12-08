@@ -75,6 +75,15 @@ jobs:
         working-directory: word
         run: npm ci
 
+      - name: Run the tests for all three plugins
+        run: |
+          set -euo pipefail
+          (cd word && npm test)
+          node onlyoffice/tests/render_refresh.test.js
+          python3 -m venv "${RUNNER_TEMP}/pytest"
+          "${RUNNER_TEMP}/pytest/bin/pip" install --quiet pytest
+          "${RUNNER_TEMP}/pytest/bin/python" -m pytest -q libreoffice/tests
+
       - name: Set up signing keychain
         # Skipped (installers stay ad-hoc signed) until the secrets exist.
         env:

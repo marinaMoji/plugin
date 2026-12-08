@@ -4,6 +4,14 @@ Version history for the Microsoft Word add-in (Kaeriten pane).
 
 ## Unreleased
 
+* **Ribbon:** a command that fails now says why in a small dialog.
+* **Copy plain** keeps paragraph breaks.
+* **Copy plain** no longer swallows a real 一, 上, 下… that follows a rendered mark.
+* **Composed characters:** an insert only tags and resizes the picture it just
+  made, never another picture in the paragraph or document.
+* **Warichū, tate-chū-yoko, jidori, emphasis:** only the selected text is changed,
+  not the paragraph mark or the document styles.
+* **Jidori:** each Apply has its own Fit Text id, so neighbouring spans stay separate.
 * **Ribbon (Windows and Mac):** Render, Unrender and Copy plain did nothing. The
   command file called `Office.onReady` before office.js had loaded, which threw
   and stopped the handlers from being registered.

@@ -33,6 +33,7 @@ module.exports = {
     new CopyWebpackPlugin({
       patterns: [
         { from: "src/commands/commands.html", to: "commands.html" },
+        { from: "src/commands/message.html", to: "message.html" },
         { from: "src/taskpane/taskpane.html", to: "taskpane.html" },
         { from: "src/taskpane/taskpane.css", to: "taskpane.css" },
         { from: "src/hello.html", to: "hello.html" },

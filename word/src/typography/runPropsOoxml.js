@@ -1,6 +1,49 @@
 /**
- * Shared helpers for injecting / clearing elements inside every text run's w:rPr.
+ * Shared helpers for injecting / clearing elements inside text runs' w:rPr.
+ *
+ * Range.getOoxml() returns a whole package: styles, numbering and so on besides
+ * the selected text. Only the document part is ever read or changed here.
  */
+
+const DOCUMENT_PART =
+  /(<pkg:part\b[^>]*pkg:name="\/word\/document\.xml"[^>]*>)([\s\S]*?)(<\/pkg:part>)/i;
+
+// An innermost run (ruby nests runs inside a run).
+const RUN =
+  /(<w:r(?:\s[^>]*?)?(?<!\/)>)((?:(?!<w:r[\s>]|<\/w:r>)[\s\S])*)(<\/w:r>)/g;
+
+const HAS_TEXT = /<w:(?:t|sym)[\s/>]/;
+
+/** Apply |fn| to the document part (or to a bare fragment without a package). */
+function mapDocumentPart(ooxml, fn) {
+  if (DOCUMENT_PART.test(ooxml)) {
+    return ooxml.replace(DOCUMENT_PART, (_m, open, xml, close) => open + fn(xml) + close);
+  }
+  return fn(ooxml);
+}
+
+function elementRe(name) {
+  return new RegExp(`<w:${name}\\b[^>]*?(?:\\/>|>\\s*<\\/w:${name}>)`, "gi");
+}
+
+function setInRunBody(body, name, elementXml) {
+  const withNewProps = `<w:rPr>${elementXml}</w:rPr>`;
+  if (/<w:rPr\s*\/>/.test(body)) {
+    return body.replace(/<w:rPr\s*\/>/, () => withNewProps);
+  }
+  const open = /<w:rPr(?:\s[^>]*)?>/.exec(body);
+  if (!open) return withNewProps + body;
+
+  // A tracked formatting change records the old properties: leave those alone.
+  const change = body.indexOf("<w:rPrChange");
+  const head = change < 0 ? body : body.slice(0, change);
+  const tail = change < 0 ? "" : body.slice(change);
+  if (elementRe(name).test(head)) {
+    return head.replace(elementRe(name), () => elementXml) + tail;
+  }
+  const at = open.index + open[0].length;
+  return head.slice(0, at) + elementXml + head.slice(at) + tail;
+}
 
 /**
  * Replace or inject a run-property element on every text run.
@@ -16,54 +59,26 @@ export function setRunPropElement(ooxml, localName, elementXml) {
   const name = String(localName || "").trim();
   if (!name) throw new Error("Missing run property name.");
 
-  const selfRe = new RegExp(
-    `<w:${name}\\b[^>]*?(?:\\/>|>\\s*<\\/w:${name}>)`,
-    "gi"
-  );
-
-  let out = ooxml;
-  if (elementXml) {
-    out = out.replace(selfRe, elementXml);
-  } else {
-    out = out.replace(selfRe, "");
-  }
-
-  out = out.replace(
-    /<w:rPr(\s[^>]*)?>([\s\S]*?)<\/w:rPr>/gi,
-    (match, attrs, inner) => {
-      const has = new RegExp(`<w:${name}\\b`, "i").test(inner);
-      if (elementXml) {
-        if (has) return match;
-        return `<w:rPr${attrs || ""}>${elementXml}${inner}</w:rPr>`;
-      }
-      if (!has) return match;
-      const cleaned = inner.replace(selfRe, "");
-      return `<w:rPr${attrs || ""}>${cleaned}</w:rPr>`;
-    }
-  );
-
-  if (elementXml) {
-    out = out.replace(
-      /<w:r(\s[^>]*)?>((?:(?!<\/w:r>)[\s\S])*?)<\/w:r>/gi,
-      (match, attrs, body) => {
-        if (/<w:rPr\b/i.test(body)) return match;
-        if (!/<w:t[\s>]/i.test(body)) return match;
-        return `<w:r${attrs || ""}><w:rPr>${elementXml}</w:rPr>${body}</w:r>`;
-      }
+  return mapDocumentPart(ooxml, (xml) => {
+    // Removal also covers paragraph marks.
+    if (!elementXml) return xml.replace(elementRe(name), "");
+    return xml.replace(RUN, (match, open, body, close) =>
+      HAS_TEXT.test(body) ? open + setInRunBody(body, name, elementXml) + close : match
     );
-  }
-
-  return out;
+  });
 }
 
-/** True if any run has `<w:localName ...>` matching attrRegex (optional). */
+/** True if any text run has `<w:localName ...>` matching attrRegex (optional). */
 export function ooxmlHasRunProp(ooxml, localName, attrRegex = null) {
   if (typeof ooxml !== "string") return false;
-  const re = new RegExp(`<w:${localName}\\b([^>]*)>`, "gi");
-  let m;
-  while ((m = re.exec(ooxml)) !== null) {
-    if (!attrRegex) return true;
-    if (attrRegex.test(m[1] || "")) return true;
+  const part = DOCUMENT_PART.exec(ooxml);
+  const xml = part ? part[2] : ooxml;
+  for (const [, , body] of xml.matchAll(RUN)) {
+    if (!HAS_TEXT.test(body)) continue;
+    const re = new RegExp(`<w:${localName}\\b([^>]*)>`, "gi");
+    for (const [, attrs] of body.matchAll(re)) {
+      if (!attrRegex || attrRegex.test(attrs || "")) return true;
+    }
   }
   return false;
 }
