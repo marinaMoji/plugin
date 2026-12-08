@@ -3,6 +3,7 @@
  * Tag stores source marks: MARINAMOJI:source=…
  */
 
+import { t } from "./i18n.js";
 import { shortcut } from "./platform.js";
 import {
   findClusters,
@@ -96,7 +97,7 @@ export function loadMapping() {
         : "";
   const url = new URL("mapping.json", base || "https://localhost:3000/");
   return fetch(url).then((r) => {
-    if (!r.ok) throw new Error("mapping.json not found");
+    if (!r.ok) throw new Error(t("mapping.json not found"));
     return r.json().then((data) => {
       _mappingCache = data;
       return data;
@@ -379,9 +380,7 @@ export async function getWorkRange(context) {
   await context.sync();
   if (selection.text && selection.text.length > 0) {
     if (isPlaceholderText(selection.text)) {
-      throw new Error(
-        "The grey placeholder is selected. Click in the document, type 說㆒㆑者 with marinaMoji, select it, then Render."
-      );
+      throw new Error(t("The grey placeholder is selected. Click in the document, type 說㆒㆑者 with marinaMoji, select it, then Render."));
     }
     return selection.getRange();
   }
@@ -396,14 +395,10 @@ export async function getWorkRangeForUnrender(context) {
   await context.sync();
   const selText = selection.text || "";
   if (!selText.trim()) {
-    throw new Error(
-      "Select the formatted kaeriten (e.g. 漢 with a small レ beside it), then Unrender."
-    );
+    throw new Error(t("Select the formatted kaeriten (e.g. 漢 with a small レ beside it), then Unrender."));
   }
   if (isPlaceholderText(selText)) {
-    throw new Error(
-      "The grey placeholder is selected. Select your document text with rendered kaeriten, then Unrender."
-    );
+    throw new Error(t("The grey placeholder is selected. Select your document text with rendered kaeriten, then Unrender."));
   }
   return selection.getRange();
 }
@@ -417,15 +412,10 @@ export async function getWorkRangeForRender(context) {
     return context.document.body.getRange();
   }
   if (!selectionHasKaeritenMarks(selText)) {
-    throw new Error(
-      "The selected text does not contain kaeriten marks (e.g. 漢㆒㆑字). " +
-        "Select text with marks, or clear the selection to render the whole document."
-    );
+    throw new Error(t("The selected text does not contain kaeriten marks (e.g. 漢㆒㆑字). Select text with marks, or clear the selection to render the whole document."));
   }
   if (isPlaceholderText(selText)) {
-    throw new Error(
-      "The grey placeholder is selected. Type 說㆒㆑者 with marinaMoji, select it, then Render."
-    );
+    throw new Error(t("The grey placeholder is selected. Type 說㆒㆑者 with marinaMoji, select it, then Render."));
   }
   return selection.getRange();
 }
@@ -769,14 +759,13 @@ async function renderClusterWithApi(
     baseChar
   );
   if (!baseRange) {
-    throw new Error(`Could not locate base character “${baseChar}” in cluster.`);
+    throw new Error(t("Could not locate base character “{base}” in cluster.", { base: baseChar }));
   }
   if (
     !(await deleteMarksFromCluster(context, clusterRange, baseChar, marks))
   ) {
     throw new Error(
-      `Could not remove marks “${marks}” after “${baseChar}”. ` +
-        "Select 說㆒㆑者 on one line and Render again."
+      t("Could not remove marks “{marks}” after “{base}”. Select 說㆒㆑者 on one line and Render again.", { marks, base: baseChar })
     );
   }
   const insertAnchor = insertPointAfterBase(baseRange);
@@ -792,7 +781,7 @@ async function renderClusterWithApi(
   await context.sync();
   if (clusterStillHasMarks(clusterRange.text)) {
     throw new Error(
-      `Marks still present after render for “${baseChar}${marks}”.`
+      t("Marks still present after render for “{cluster}”.", { cluster: baseChar + marks })
     );
   }
   return true;
@@ -823,7 +812,7 @@ async function renderClusterWithOoxml(
     baseChar
   );
   if (!baseRange) {
-    throw new Error(`Could not locate base character “${baseChar}” in cluster.`);
+    throw new Error(t("Could not locate base character “{base}” in cluster.", { base: baseChar }));
   }
   baseRange.font.load("size");
   await context.sync();
@@ -861,8 +850,8 @@ async function renderClusterWithOoxml(
         lastProbeErrors = probe.errors;
         lastErr = new Error(
           probe.phase === "sanity"
-            ? `OOXML structure: ${probe.errors.join("; ")}`
-            : `Word probe: ${probe.errors.join("; ")}`
+            ? t("OOXML structure: {detail}", { detail: probe.errors.join("; ") })
+            : t("Word probe: {detail}", { detail: probe.errors.join("; ") })
         );
         continue;
       }
@@ -908,18 +897,20 @@ async function renderClusterWithOoxml(
       const apiMsg =
         apiErr && apiErr.message ? apiErr.message : String(apiErr);
       throw new Error(
-        `OOXML failed (${ooxmlMsg}); API fallback also failed (${apiMsg}).`
+        t("OOXML failed ({ooxml}); API fallback also failed ({api}).", { ooxml: ooxmlMsg, api: apiMsg })
       );
     }
   }
 
   const msg = ooxmlErrorDetail(lastErr);
   const probeHint = lastProbeErrors?.length
-    ? ` Probe: ${lastProbeErrors.join("; ")}.`
+    ? " " + t("Probe: {detail}.", { detail: lastProbeErrors.join("; ") })
     : "";
   throw new Error(
-    `Word rejected kaeriten OOXML (${msg}).${probeHint} ` +
-      "API fallback is enabled in mapping.json; if you still see this, re-render or set word_primary: content_control."
+    t("Word rejected kaeriten OOXML ({detail}).", { detail: msg }) +
+      probeHint +
+      " " +
+      t("API fallback is enabled in mapping.json; if you still see this, re-render or set word_primary: content_control.")
   );
 }
 
@@ -961,7 +952,7 @@ async function renderClusterWithVerticalFloat(
   await context.sync();
   if (clusterStillHasMarks(clusterRange.text)) {
     throw new Error(
-      `Marks still present after float render for “${baseChar}${marks}”.`
+      t("Marks still present after float render for “{cluster}”.", { cluster: baseChar + marks })
     );
   }
   return { method: "verticalFloatTextBox", shape: box.shape };
@@ -983,7 +974,7 @@ async function renderClusterWithInlinePicture(
     baseChar
   );
   if (!baseRange) {
-    throw new Error(`Could not locate base character “${baseChar}” in cluster.`);
+    throw new Error(t("Could not locate base character “{base}” in cluster.", { base: baseChar }));
   }
   baseRange.font.load("size");
   await context.sync();
@@ -1008,8 +999,7 @@ async function renderClusterWithInlinePicture(
   );
   if (!marksRange) {
     throw new Error(
-      `Could not find marks “${marks}” after “${baseChar}”. ` +
-        "Put the whole cluster on one line, select it, then Render again."
+      t("Could not find marks “{marks}” after “{base}”. Put the whole cluster on one line, select it, then Render again.", { marks, base: baseChar })
     );
   }
 
@@ -1055,7 +1045,7 @@ async function renderClusterWithInlinePicture(
   await context.sync();
   if (clusterStillHasMarks(clusterRange.text)) {
     throw new Error(
-      `Marks still present after rendering “${baseChar}${marks}”.`
+      t("Marks still present after rendering “{cluster}”.", { cluster: baseChar + marks })
     );
   }
   return { method: "inlinePicture" };
@@ -1136,9 +1126,9 @@ async function renderClustersInRange(context, workRange, mappingData) {
         }
       } catch (err) {
         const msg = err && err.message ? err.message : String(err);
-        const compound = marks.length > 1 ? " (compound marks)" : "";
+        const compound = marks.length > 1 ? " " + t("(compound marks)") : "";
         throw new Error(
-          `Could not render “${baseChar}${marks}”${compound}: ${msg}`
+          t("Could not render “{cluster}”{compound}: {detail}", { cluster: baseChar + marks, compound, detail: msg })
         );
       }
     }
@@ -1162,13 +1152,10 @@ export async function renderKaeritenDocument(context, mappingData) {
     const marksLeft = selectionHasKaeritenMarks(workRange.text);
     if (marksLeft) {
       if (newCount === 0) {
-        throw new Error(
-          "Render could not format any kaeriten marks. Re-type 漢㆒㆑字 on one line, select it, or clear the selection to scan the whole document."
-        );
+        throw new Error(t("Render could not format any kaeriten marks. Re-type 漢㆒㆑字 on one line, select it, or clear the selection to scan the whole document."));
       }
       throw new Error(
-        `Only ${newCount} of ${expectedClusters} mark group(s) in the render scope were formatted. ` +
-          "Put each compound mark group on one line (no line break between ㆒ and ㆑), then Render again."
+        t("Only {done} of {total} mark group(s) in the render scope were formatted. Put each compound mark group on one line (no line break between ㆒ and ㆑), then Render again.", { done: newCount, total: expectedClusters })
       );
     }
   }
@@ -1176,9 +1163,7 @@ export async function renderKaeritenDocument(context, mappingData) {
   const viewCount = await refreshKaeritenDocument(context, mappingData);
 
   if (newCount === 0 && viewCount === 0) {
-    throw new Error(
-      "No kaeriten source or views found in scope. Type 說㆒㆑者 with marinaMoji, or select formatted kaeriten."
-    );
+    throw new Error(t("No kaeriten source or views found in scope. Type 說㆒㆑者 with marinaMoji, or select formatted kaeriten."));
   }
 
   return { newCount, viewCount };
@@ -1727,13 +1712,10 @@ export async function unrenderKaeritenDocument(context, mappingData) {
   if (count === 0) {
     if (totalViews > 0) {
       throw new Error(
-        `Removed the kaeriten box but could not restore Unicode marks (㆒㆑). Press Undo (${shortcut("Z")}), select the whole word including the kanji, then Unrender again—or type the marks after the kanji manually.`
+        t("Removed the kaeriten box but could not restore Unicode marks (㆒㆑). Press Undo ({undo}), select the whole word including the kanji, then Unrender again—or type the marks after the kanji manually.", { undo: shortcut("Z") })
       );
     }
-    throw new Error(
-      "No marinaMoji kaeriten found in the selection. Select the whole word (kanji + small mark), e.g. の and tiny レ, or 說㆒㆑, then Unrender. " +
-        "Re-render after updating the add-in if this text was formatted earlier."
-    );
+    throw new Error(t("No marinaMoji kaeriten found in the selection. Select the whole word (kanji + small mark), e.g. の and tiny レ, or 說㆒㆑, then Unrender. Re-render after updating the add-in if this text was formatted earlier."));
   }
   return count;
 }
@@ -1749,7 +1731,7 @@ async function refreshInlineBoxViaOoxml(
 ) {
   const baseChar = (baseRange.text || "").replace(/\r/g, "");
   if (!baseChar || baseChar.length !== 1) {
-    throw new Error("Could not find base kanji before kaeriten box.");
+    throw new Error(t("Could not find base kanji before kaeriten box."));
   }
   baseRange.font.load("size");
   await context.sync();
@@ -1775,7 +1757,7 @@ async function refreshInlineBoxViaOoxml(
     /* expandTo can fail on some inline shapes */
   }
   if (!clusterRange) {
-    throw new Error("Could not locate inline kaeriten for OOXML refresh.");
+    throw new Error(t("Could not locate inline kaeriten for OOXML refresh."));
   }
 
   let lastErr = null;
@@ -1790,7 +1772,7 @@ async function refreshInlineBoxViaOoxml(
   }
   const msg =
     lastErr && lastErr.message ? lastErr.message : String(lastErr ?? "unknown");
-  throw new Error(`OOXML refresh failed (${msg}).`);
+  throw new Error(t("OOXML refresh failed ({detail}).", { detail: msg }));
 }
 
 export async function refreshKaeritenDocument(context, mappingData) {

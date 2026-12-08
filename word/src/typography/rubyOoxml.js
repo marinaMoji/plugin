@@ -2,6 +2,7 @@
  * Group ruby via OOXML `w:ruby` (Phonetic Guide).
  */
 
+import { t } from "../i18n.js";
 import { escapeXml, wrapOoxmlPackage } from "../wordOoxml.js";
 import { ooxmlHasWarichu } from "./eastAsianLayoutOoxml.js";
 
@@ -99,8 +100,8 @@ export function baseRunPropsFromOoxml(ooxml) {
 export function buildRubyReplaceOoxml(baseText, reading, opts = {}) {
   const base = String(baseText || "");
   const rt = String(reading || "").trim();
-  if (!base) throw new Error("Ruby base text is empty.");
-  if (!rt) throw new Error("Ruby reading is empty.");
+  if (!base) throw new Error(t("Ruby base text is empty."));
+  if (!rt) throw new Error(t("Ruby reading is empty."));
 
   const basePt = Number(opts.basePt) > 0 ? Number(opts.basePt) : 12;
   const baseHalf = Math.max(2, Math.round(basePt * 2));
@@ -140,7 +141,7 @@ export function buildRubyReplaceOoxml(baseText, reading, opts = {}) {
  */
 export function unwrapRubyInOoxml(ooxml) {
   if (typeof ooxml !== "string" || !ooxml) {
-    throw new Error("OOXML package is empty.");
+    throw new Error(t("OOXML package is empty."));
   }
   const baseOf = (inner) => {
     const base = /<w:rubyBase\b[^>]*>([\s\S]*?)<\/w:rubyBase>/i.exec(inner);
@@ -161,8 +162,6 @@ export function unwrapRubyInOoxml(ooxml) {
 
 export function assertRubyApplyAllowed(ooxml) {
   if (ooxmlHasWarichu(ooxml)) {
-    throw new Error(
-      "This selection is warichū. Remove warichū first — nesting ruby is unreliable."
-    );
+    throw new Error(t("This selection is warichū. Remove warichū first — nesting ruby is unreliable."));
   }
 }

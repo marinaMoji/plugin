@@ -12,6 +12,11 @@ Version history for the Microsoft Word add-in (Kaeriten pane).
 * **Warichū, tate-chū-yoko, jidori, emphasis:** only the selected text is changed,
   not the paragraph mark or the document styles.
 * **Jidori:** each Apply has its own Fit Text id, so neighbouring spans stay separate.
+* **French and Japanese:** the task pane, its status and error messages, the
+  update banner and the ribbon labels follow Word's display language; they were
+  English only. Strings are in `src/locales.js` (`tests/test_i18n.mjs` fails on a
+  missing one). Ribbon labels come from the manifest, so they change only once
+  the new manifest is installed.
 * **Ribbon (Windows and Mac):** Render, Unrender and Copy plain did nothing. The
   command file called `Office.onReady` before office.js had loaded, which threw
   and stopped the handlers from being registered.

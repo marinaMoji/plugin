@@ -4,6 +4,7 @@ Version history for the ONLYOFFICE Document Editor plugin. Marketplace updates r
 
 ## Unreleased
 
+* The panel is translated into French and Japanese. The translation files existed but were never applied (no `onTranslate`), and status messages had no entries. Not yet checked in a running editor.
 * Desktop detection reads only `window.AscDesktopEditor` in the plugin frame; the plugin no longer touches the editor's parent window. Reported by the ONLYOFFICE Marketplace reviewer.
 
 ## 0.1.20 - 2026-10-30

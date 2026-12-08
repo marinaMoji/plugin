@@ -20,7 +20,12 @@ import {
   runJidoriApply,
   runJidoriRemove,
 } from "../actions.js";
-import { whenOfficeReady } from "../officeReady.js";
+import { whenOfficeReady, catalogHint } from "../officeReady.js";
+import { t, translateDom } from "../i18n.js";
+import {
+  pasteBoxMessage,
+  notADrawingMessage,
+} from "../wordComposedInsert.js";
 import {
   getCompoundTouch,
   setCompoundTouch,
@@ -38,22 +43,19 @@ function setStatus(text, kind) {
     clearTimeout(statusFadeTimer);
     statusFadeTimer = null;
   }
-  const msg = text || "Ready";
+  const msg = text || t("Ready");
   el.textContent = msg;
   el.dataset.kind = kind || "";
 
   const hint = document.getElementById("launch-hint");
   if (hint) {
-    const catalog =
-      typeof msg === "string" &&
-      (msg.includes("Compléments") || msg.includes("preview only"));
-    hint.hidden = !catalog;
+    hint.hidden = msg !== catalogHint();
   }
 
-  if (kind === "ok" && msg !== "Ready" && !msg.startsWith("Ready")) {
+  if (kind === "ok" && msg !== t("Ready")) {
     statusFadeTimer = setTimeout(() => {
       if (el.textContent === msg) {
-        el.textContent = "Ready";
+        el.textContent = t("Ready");
         el.dataset.kind = "";
       }
     }, 4500);
@@ -77,14 +79,14 @@ function wire(id, fn, doneMsg) {
       /* optional */
     }
     btn.disabled = true;
-    setStatus("Working…");
+    setStatus(t("Working…"));
     try {
       await whenOfficeReady();
       const result = await fn();
       const msg =
-        (typeof result === "string" && result) || doneMsg || "Done.";
+        (typeof result === "string" && result) || doneMsg || t("Done.");
       setStatus(msg, "ok");
-      if (msg.includes("paste box")) {
+      if (msg === pasteBoxMessage()) {
         const paste = document.getElementById("composed-paste");
         if (paste) {
           paste.hidden = false;
@@ -92,7 +94,8 @@ function wire(id, fn, doneMsg) {
           paste.focus();
         }
       }
-      if (msg.includes("box below")) {
+      // Copy plain returns a message only when the copy failed.
+      if (id === "btn-plain" && result) {
         const box = document.getElementById("export-copy");
         if (box && !box.hidden) {
           box.focus();
@@ -104,8 +107,8 @@ function wire(id, fn, doneMsg) {
       }
     } catch (err) {
       const msg = String((err && err.message) || err);
-      if (msg === "Cancelled.") {
-        setStatus("Cancelled.", "ok");
+      if (msg === t("Cancelled.")) {
+        setStatus(msg, "ok");
       } else {
         console.error("marinaMoji:", err);
         setStatus(msg, "err");
@@ -130,12 +133,12 @@ function confirmInPane(prefix, message) {
   return new Promise((resolve) => {
     msgEl.textContent = message;
     box.hidden = false;
-    setStatus("Waiting for your answer…", "warn");
+    setStatus(t("Waiting for your answer…"), "warn");
     const done = (answer) => {
       box.hidden = true;
       yes.removeEventListener("click", onYes);
       no.removeEventListener("click", onNo);
-      setStatus("Working…");
+      setStatus(t("Working…"));
       resolve(answer);
     };
     const onYes = () => done(true);
@@ -172,7 +175,7 @@ function wireHelpPops() {
       try {
         window.open(HELP_URL, "_blank", "noopener,noreferrer");
       } catch {
-        setStatus(`Open ${HELP_URL} in a browser.`, "warn");
+        setStatus(t("Open {url} in a browser.", { url: HELP_URL }), "warn");
       }
     });
   }
@@ -184,24 +187,24 @@ async function refreshScopeIndicator() {
   try {
     await whenOfficeReady(3000);
     if (typeof Word === "undefined" || !Word.run) {
-      el.textContent = "Scope: —";
+      el.textContent = t("Scope: —");
       return;
     }
     await Word.run(async (context) => {
       const selection = context.document.getSelection();
       selection.load("text");
       await context.sync();
-      const t = (selection.text || "").trim();
-      if (!t) {
-        el.textContent = "Scope: entire document";
+      const sel = (selection.text || "").trim();
+      if (!sel) {
+        el.textContent = t("Scope: entire document");
       } else {
         const preview =
-          t.length > 24 ? `${[...t].slice(0, 24).join("")}…` : t;
-        el.textContent = `Scope: selection (${preview})`;
+          sel.length > 24 ? `${[...sel].slice(0, 24).join("")}…` : sel;
+        el.textContent = t("Scope: selection ({preview})", { preview });
       }
     });
   } catch {
-    el.textContent = "Scope: selection or entire document";
+    el.textContent = t("Scope: selection or entire document");
   }
 }
 
@@ -232,8 +235,8 @@ function wireCompoundTouch() {
     setCompoundTouch(box.checked);
     setStatus(
       box.checked
-        ? "Compound marks will touch on next Render."
-        : "Normal compound spacing on next Render.",
+        ? t("Compound marks will touch on next Render.")
+        : t("Normal compound spacing on next Render."),
       "ok"
     );
   });
@@ -242,7 +245,7 @@ function wireCompoundTouch() {
 function fillEmphasisStyleSelect() {
   const select = document.getElementById("opt-emphasis-style");
   if (!select) return;
-  const opts = listEmphasisStyles("en");
+  const opts = listEmphasisStyles();
   const current = getEmphasisDefaultStyle();
   select.innerHTML = "";
   for (const row of opts) {
@@ -264,16 +267,16 @@ function wireAll() {
       const { newCount, viewCount, composedCount } = await runRenderKaeriten();
       if (composedCount > 0 && newCount === 0 && viewCount === 0) {
         return composedCount === 1
-          ? "Resized 1 composed character."
-          : `Resized ${composedCount} composed characters.`;
+          ? t("Resized 1 composed character.")
+          : t("Resized {n} composed characters.", { n: composedCount });
       }
       if (newCount > 0) {
         return newCount === 1
-          ? "Formatted 1 kaeriten group."
-          : `Formatted ${newCount} kaeriten groups.`;
+          ? t("Formatted 1 kaeriten group.")
+          : t("Formatted {n} kaeriten groups.", { n: newCount });
       }
-      if (viewCount > 0) return "Updated kaeriten views in scope.";
-      return "Done.";
+      if (viewCount > 0) return t("Updated kaeriten views in scope.");
+      return t("Done.");
     },
     null
   );
@@ -282,8 +285,8 @@ function wireAll() {
     async () => {
       const n = await runUnrenderKaeriten();
       return n === 1
-        ? "Restored 1 kaeriten view."
-        : `Restored ${n} kaeriten views.`;
+        ? t("Restored 1 kaeriten view.")
+        : t("Restored {n} kaeriten views.", { n });
     },
     null
   );
@@ -349,7 +352,7 @@ function wireAll() {
   );
   wire("btn-jidori-remove", runJidoriRemove, null);
 
-  wire("btn-plain", runCopyPlainText, "Copied plain text.");
+  wire("btn-plain", runCopyPlainText, t("Copied plain text."));
   wire("btn-composed-insert", runComposedInsert, null);
 
   const pasteBox = document.getElementById("composed-paste");
@@ -361,8 +364,9 @@ function wireAll() {
       try {
         await whenOfficeReady();
         const msg = await runComposedInsertFromText(text || "");
-        setStatus(msg, msg.startsWith("Inserted") ? "ok" : "err");
-        if (msg.startsWith("Inserted")) pasteBox.hidden = true;
+        const inserted = msg !== notADrawingMessage();
+        setStatus(msg, inserted ? "ok" : "err");
+        if (inserted) pasteBox.hidden = true;
       } catch (err) {
         setStatus(String((err && err.message) || err), "err");
       }
@@ -380,18 +384,20 @@ function checkUpdatesQuietly() {
 }
 
 function onReady() {
+  translateDom();
   fillEmphasisStyleSelect();
   refreshScopeIndicator();
   wireSelectionChanged();
-  setStatus("Ready", "ok");
+  setStatus(t("Ready"), "ok");
   checkUpdatesQuietly();
 }
 
 function initUi() {
+  translateDom();
   showApp();
   wireHelpPops();
   wireAll();
-  setStatus("Connecting to Word…");
+  setStatus(t("Connecting to Word…"));
   whenOfficeReady(45000, {
     onSlow: (hint) => setStatus(hint, "err"),
   })

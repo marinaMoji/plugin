@@ -45,7 +45,7 @@ fi
 
 mkdir -p "${LO_USER}"
 cp "${SRC}/marinamoji_kaeriten.py" "${SRC}/export_core.py" "${SRC}/composer_handoff.py" \
-   "${SRC}/warichu.py" "${SRC}/ruby.py" "${LO_USER}/"
+   "${SRC}/warichu.py" "${SRC}/ruby.py" "${SRC}/marinamoji_l10n.py" "${LO_USER}/"
 cp "${ROOT}/../mapping.json" "${LO_USER}/marinamoji_mapping.json"
 
 if [[ ! -f "${LO_USER}/marinamoji_kaeriten.py" ]]; then

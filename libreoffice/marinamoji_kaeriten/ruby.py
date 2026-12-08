@@ -20,6 +20,16 @@ Does not replace kaeriten rendering. Prefer adjacent spans, not nested ruby⊂wa
 
 from __future__ import annotations
 
+try:
+    from marinamoji_l10n import tr, ui_lang
+except ImportError:  # partial install: English
+
+    def tr(msgid, lang=None):
+        return msgid
+
+    def ui_lang():
+        return "en"
+
 # com.sun.star.text.RubyAdjust
 _RUBY_ADJUST_LEFT = 0  # native LO default; stable beside warichū
 _RUBY_ADJUST_CENTER = 1
@@ -145,6 +155,7 @@ def _get_selection_range(doc, *, allow_collapsed=False):
 
 
 def _message(doc, title, text, kind="warning"):
+    title, text = tr(title), tr(text)
     try:
         from com.sun.star.awt.MessageBoxButtons import BUTTONS_OK
         from com.sun.star.awt.MessageBoxType import ERRORBOX, INFOBOX, WARNINGBOX
@@ -351,7 +362,7 @@ def _ask_ruby_reading(doc, default=""):
         dialog_model = smgr.createInstanceWithContext(
             "com.sun.star.awt.UnoControlDialogModel", ctx
         )
-        dialog_model.Title = "marinaMoji ruby"
+        dialog_model.Title = tr("marinaMoji ruby")
         dialog_model.Width = 180
         dialog_model.Height = 70
         dialog_model.Closeable = True
@@ -372,7 +383,7 @@ def _ask_ruby_reading(doc, default=""):
             PositionY=8,
             Width=160,
             Height=12,
-            Label="Ruby reading (振り仮名) for the selection:",
+            Label=tr("Ruby reading (振り仮名) for the selection:"),
         )
         _insert(
             "edit",
@@ -390,7 +401,7 @@ def _ask_ruby_reading(doc, default=""):
             PositionY=46,
             Width=45,
             Height=14,
-            Label="OK",
+            Label=tr("OK"),
             PushButtonType=1,
             DefaultButton=True,
         )
@@ -401,7 +412,7 @@ def _ask_ruby_reading(doc, default=""):
             PositionY=46,
             Width=45,
             Height=14,
-            Label="Cancel",
+            Label=tr("Cancel"),
             PushButtonType=2,
         )
 
@@ -431,8 +442,11 @@ def _ask_ruby_reading(doc, default=""):
         _message(
             doc,
             "marinaMoji ruby",
-            "Could not open the ruby dialog (%s).\n"
-            "Select the base text and try again." % type(exc).__name__,
+            tr(
+                "Could not open the ruby dialog (%s).\n"
+                "Select the base text and try again."
+            )
+            % type(exc).__name__,
             kind="error",
         )
         return None

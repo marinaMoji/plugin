@@ -157,6 +157,7 @@ required_members = [
     "Scripts/python/export_core.py",
     "Scripts/python/composer_handoff.py",
     "Scripts/python/marinamoji_theme.py",
+    "Scripts/python/marinamoji_l10n.py",
     "icons-dark/apply_ruby.svg",
     "icons-dark/export_txt.svg",
     "registration/license_en.txt",

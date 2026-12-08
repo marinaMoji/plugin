@@ -9,6 +9,10 @@ Version numbers match `marinamoji_kaeriten/description.xml`.
   or a clicked view). Before, they changed the whole document.
 * **Tables:** Render formats marks inside table cells, and Copy plain includes them.
 * **Undo:** one Render, Unrender or vertical-writing toggle is one Undo step.
+* **French and Japanese:** dialogs and messages for warichū, tate-chū-yoko,
+  ruby, emphasis and jidori, the Render, Unrender, vertical-page and Copy plain
+  toolbar titles, and the English details in the typography report follow
+  LibreOffice's language. Strings are in `marinamoji_l10n.py`.
 * **Windows/Linux toolbar theme:** listen on the document frame's StyleSettings
   (not a synthetic child window, which never saw Appearance updates on Windows).
   If FaceColor is missing, fall back to the Appearance config value, then on

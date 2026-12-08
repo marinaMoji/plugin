@@ -7,6 +7,8 @@ Read-only: never writes properties, text, metadata, or preferences.
 
 from __future__ import annotations
 
+import re
+
 import sys
 import traceback
 
@@ -21,6 +23,15 @@ except ImportError:
 
 _STRINGS = {
     "en": {
+        "mixed_counts": "on={on} off={off} unavailable={unknown}",
+        "evidence_punct": "{label} {char} ({code}) at {offset}: {snippet}",
+        "soft_break": "soft_break",
+        "punct.Western full stop": "Western full stop",
+        "punct.Halfwidth Japanese full stop": "Halfwidth Japanese full stop",
+        "punct.Western comma": "Western comma",
+        "punct.Halfwidth Japanese comma": "Halfwidth Japanese comma",
+        "punct.Western opening parenthesis": "Western opening parenthesis",
+        "punct.Western closing parenthesis": "Western closing parenthesis",
         "command_title": "Inspect Japanese Typography",
         "report_title": "Japanese Typography",
         "scope_caret": "Current paragraph",
@@ -76,6 +87,15 @@ _STRINGS = {
         "severity_warning": "Warning",
     },
     "ja": {
+        "mixed_counts": "有効={on} 無効={off} 取得不可={unknown}",
+        "evidence_punct": "{label} {char}（{code}）位置 {offset}: {snippet}",
+        "soft_break": "改行",
+        "punct.Western full stop": "欧文ピリオド",
+        "punct.Halfwidth Japanese full stop": "半角の句点",
+        "punct.Western comma": "欧文コンマ",
+        "punct.Halfwidth Japanese comma": "半角の読点",
+        "punct.Western opening parenthesis": "欧文の始め括弧",
+        "punct.Western closing parenthesis": "欧文の終わり括弧",
         "command_title": "日本語組版を点検",
         "report_title": "日本語組版",
         "scope_caret": "現在の段落",
@@ -126,6 +146,15 @@ _STRINGS = {
         "severity_warning": "警告",
     },
     "fr": {
+        "mixed_counts": "activé={on} désactivé={off} indisponible={unknown}",
+        "evidence_punct": "{label} {char} ({code}) à la position {offset} : {snippet}",
+        "soft_break": "saut de ligne",
+        "punct.Western full stop": "Point occidental",
+        "punct.Halfwidth Japanese full stop": "Point japonais demi-chasse",
+        "punct.Western comma": "Virgule occidentale",
+        "punct.Halfwidth Japanese comma": "Virgule japonaise demi-chasse",
+        "punct.Western opening parenthesis": "Parenthèse ouvrante occidentale",
+        "punct.Western closing parenthesis": "Parenthèse fermante occidentale",
         "command_title": "Vérifier la typographie japonaise",
         "report_title": "Typographie japonaise",
         "scope_caret": "Paragraphe courant",
@@ -645,6 +674,27 @@ def extract_scope(doc) -> "_analysis.InspectionScope":
 # ---------------------------------------------------------------------------
 
 
+def _evidence(diag, lang: str) -> str:
+    """The analysis writes its evidence in English; reword it for the report."""
+    params = diag.message_parameters or {}
+    label = params.get("label")
+    if label:
+        head, sep, snippet = diag.evidence.partition(": …")
+        if sep:
+            return _t(
+                lang,
+                "evidence_punct",
+                label=_t(lang, "punct." + label),
+                char=repr(params.get("char")),
+                code="U+%04X" % ord(params.get("char")),
+                offset=params.get("offset"),
+                snippet="…" + snippet,
+            )
+    if diag.evidence.startswith("soft_break + "):
+        return _t(lang, "soft_break") + diag.evidence[len("soft_break") :]
+    return diag.evidence
+
+
 def format_report(report, lang: str) -> str:
     lines = []
     lines.append(_t(lang, "report_title"))
@@ -672,7 +722,17 @@ def format_report(report, lang: str) -> str:
         display_key = setting.display
         value = _t(lang, display_key) if display_key in _STRINGS["en"] else display_key
         if setting.display == "mixed" and setting.mixed_detail:
-            value = "%s (%s)" % (_t(lang, "mixed"), setting.mixed_detail)
+            detail = setting.mixed_detail
+            counts = re.match(r"on=(\d+) off=(\d+) unavailable=(\d+)$", detail)
+            if counts:
+                detail = _t(
+                    lang,
+                    "mixed_counts",
+                    on=counts.group(1),
+                    off=counts.group(2),
+                    unknown=counts.group(3),
+                )
+            value = "%s (%s)" % (_t(lang, "mixed"), detail)
         # pad label
         lines.append("%-28s %s" % (label, value))
 
@@ -699,7 +759,7 @@ def format_report(report, lang: str) -> str:
             msg = _t(lang, diag.message_key)
             lines.append("%d. [%s] %s" % (i, sev, msg))
             if diag.evidence:
-                lines.append("   · %s" % diag.evidence)
+                lines.append("   · %s" % _evidence(diag, lang))
             lines.append("")
 
     lines.append("────────────────────────────────────────")

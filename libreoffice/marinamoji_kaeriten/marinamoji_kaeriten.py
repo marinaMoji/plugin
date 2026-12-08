@@ -18,6 +18,8 @@ from xml.sax.saxutils import escape as _xml_escape
 
 import uno
 
+from marinamoji_l10n import tr
+
 try:
     import composer_handoff as _composer_handoff
 except ImportError:
@@ -705,7 +707,7 @@ def toggle_page_writing_mode(*_args):
     except Exception:
         current = _WRITING_LR_TB
     next_mode = _WRITING_LR_TB if current in _VERTICAL_WRITING_MODES else _WRITING_TB_RL
-    with _single_undo(doc, "vertical"):
+    with _single_undo(doc, "Toggle vertical page"):
         try:
             page.setPropertyValue("WritingMode", next_mode)
         except Exception:
@@ -1739,34 +1741,13 @@ def _refresh_composed_in_place(doc, scope):
     return count
 
 
-_UNDO_TITLES = {
-    "render": {
-        "en": "Render kaeriten",
-        "fr": "Afficher les kaeriten",
-        "ja": "返り点を表示",
-    },
-    "unrender": {
-        "en": "Unrender kaeriten",
-        "fr": "Revenir aux caractères kaeriten",
-        "ja": "返り点を文字に戻す",
-    },
-    "vertical": {
-        "en": "Toggle vertical writing",
-        "fr": "Basculer l’écriture verticale",
-        "ja": "縦書きの切り替え",
-    },
-}
-
-
 @contextlib.contextmanager
-def _single_undo(doc, key):
+def _single_undo(doc, title):
     """Make everything done inside one step in Edit → Undo."""
     manager = None
     try:
-        titles = _UNDO_TITLES[key]
-        lang = _about._ui_lang(doc) if _about is not None else "en"
         manager = doc.getUndoManager()
-        manager.enterUndoContext(titles.get(lang) or titles["en"])
+        manager.enterUndoContext(tr(title))
     except Exception:
         manager = None
     try:
@@ -1792,7 +1773,7 @@ def render_kaeriten(*_args):
         return
     scope = _selection_scope(doc)
     mapper = _MarkMapper()
-    with _single_undo(doc, "render"):
+    with _single_undo(doc, "Render kaeriten"):
         _render_in_scope(doc, scope, mapper)
 
 
@@ -1803,7 +1784,7 @@ def unrender_kaeriten(*_args):
     except RuntimeError:
         return
     scope = _selection_scope(doc)
-    with _single_undo(doc, "unrender"):
+    with _single_undo(doc, "Unrender kaeriten"):
         _show_source(doc, scope)
 
 
@@ -2010,8 +1991,8 @@ def emphasis_apply_tooltip(*_args):
     try:
         doc = _get_document()
     except RuntimeError:
-        return "Apply emphasis marks — Black sesame"
-    return _emphasis.apply_style_tooltip(doc, "en")
+        doc = None
+    return _emphasis.apply_style_tooltip(doc)
 
 
 def apply_tatechuyoko(*_args):

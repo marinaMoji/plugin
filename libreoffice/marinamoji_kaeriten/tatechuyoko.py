@@ -21,6 +21,16 @@ from __future__ import annotations
 
 import unicodedata
 
+try:
+    from marinamoji_l10n import tr, ui_lang
+except ImportError:  # partial install: English
+
+    def tr(msgid, lang=None):
+        return msgid
+
+    def ui_lang():
+        return "en"
+
 # CharRotation is tenths of a degree (UNO CharacterProperties).
 _ROTATION_NONE = 0
 _ROTATION_90 = 900
@@ -433,6 +443,7 @@ def _get_selection_range(doc, *, allow_collapsed=False):
 
 
 def _message(doc, title, text, kind="warning"):
+    title, text = tr(title), tr(text)
     try:
         from com.sun.star.awt.MessageBoxButtons import BUTTONS_OK
         from com.sun.star.awt.MessageBoxType import ERRORBOX, INFOBOX, WARNINGBOX
@@ -449,6 +460,7 @@ def _message(doc, title, text, kind="warning"):
 
 def _confirm(doc, title, text):
     """Yes/No confirmation. Returns True if the user accepts."""
+    title, text = tr(title), tr(text)
     try:
         from com.sun.star.awt.MessageBoxButtons import BUTTONS_YES_NO
         from com.sun.star.awt.MessageBoxResults import YES

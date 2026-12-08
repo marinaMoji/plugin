@@ -1,5 +1,6 @@
 /* global Word */
 
+import { t } from "./i18n.js";
 import {
   glyphsForMarks,
   normalizeDisplayKey,
@@ -601,9 +602,7 @@ async function finalizeInlineKaeritenBox(
     await applyInlineTextWrap(context, shape);
     await applyKaeritenShapeFill(context, shape, opts);
     if (!(await inlineShapeStillAlive(context, shape))) {
-      throw new Error(
-        "Word removed the inline kaeriten box (shape flattened). Try re-render or use LibreOffice for editing."
-      );
+      throw new Error(t("Word removed the inline kaeriten box (shape flattened). Try re-render or use LibreOffice for editing."));
     }
   }
 }

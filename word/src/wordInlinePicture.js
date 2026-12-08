@@ -20,6 +20,7 @@
  * them ourselves instead of fighting Word's layout engine.
  */
 
+import { t } from "./i18n.js";
 import { W } from "./wordEnums.js";
 import {
   glyphsForMarks,
@@ -256,7 +257,7 @@ function glyphInkOffsetPx(ctx, glyph, fontPx, opts) {
  */
 export function drawKaeritenImage(marks, byChar, hostPt, opts = {}) {
   if (typeof document === "undefined" || !document.createElement) {
-    throw new Error("Canvas is unavailable; inline-picture rendering needs the task pane.");
+    throw new Error(t("Canvas is unavailable; inline-picture rendering needs the task pane."));
   }
   const glyphs = orderedGlyphs(marks, byChar);
   const metrics = imageMetricsFromHost(hostPt, glyphs.length, opts);

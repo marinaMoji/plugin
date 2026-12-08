@@ -1,5 +1,6 @@
 /* global Word */
 
+import { t, uiLang } from "./i18n.js";
 import { wordEnumsReady } from "./wordEnums.js";
 import { exportPlainText } from "./exportCore.js";
 import {
@@ -29,9 +30,7 @@ import { styleOptions, shortName } from "./typography/emphasisStyles.js";
 
 async function wordRun(fn) {
   if (!wordEnumsReady()) {
-    throw new Error(
-      "Word API still loading. Wait a few seconds and try again, or reopen the pane."
-    );
+    throw new Error(t("Word API still loading. Wait a few seconds and try again, or reopen the pane."));
   }
   await Word.run(fn);
 }
@@ -68,14 +67,14 @@ async function copyPayload(buildPayload) {
     payload = buildPayload(result, mapping);
   });
   if (!payload || !String(payload).trim()) {
-    throw new Error("Nothing to export in this scope.");
+    throw new Error(t("Nothing to export in this scope."));
   }
   const clip = await writeClipboardText(payload);
   if (clip.copied) {
     return null;
   }
   return (
-    `Automatic copy failed. The text is in the box below — click it, then press ${shortcut("C")}.`
+    t("Automatic copy failed. The text is in the box below — click it, then press {copy}.", { copy: shortcut("C") })
   );
 }
 
@@ -113,10 +112,10 @@ export function getEmphasisDefaultStyle() {
 
 export async function runEmphasisSetDefault(styleId) {
   const id = await setEmphasisDefault(styleId);
-  return `Default emphasis is now ${shortName(id, "en")}.`;
+  return t("Default emphasis is now {name}.", { name: shortName(id, uiLang()) });
 }
 
-export function listEmphasisStyles(lang = "en") {
+export function listEmphasisStyles(lang = uiLang()) {
   return styleOptions(lang);
 }
 

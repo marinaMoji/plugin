@@ -13,10 +13,27 @@
   let mappingData = null;
   let byChar = {};
 
-  function setStatus(text, isErr) {
-    const el = document.getElementById("status");
+  // The English text is the key; translations/<lang>.json is loaded by
+  // plugins.js, which then calls onTranslate.
+  function tr(msgid, vars) {
+    const plugin = window.Asc && window.Asc.plugin;
+    let text = plugin && plugin.tr ? plugin.tr(msgid) : msgid;
+    for (const name in vars || {}) text = text.split("{" + name + "}").join(String(vars[name]));
+    return text;
+  }
+
+  /** Show a translated message, remembering it in case the language arrives later. */
+  function say(id, msgid, vars) {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    el.mmMessage = [msgid, vars];
+    el.textContent = msgid ? tr(msgid, vars) : "";
+    return el;
+  }
+
+  function setStatus(msgid, isErr, vars) {
+    const el = say("status", msgid || "", vars);
     if (!el) return;
-    el.textContent = text || "";
     el.className = "status" + (isErr ? " err" : "");
   }
 
@@ -183,7 +200,7 @@
   function loadMapping() {
     return fetch("mapping.json")
       .then((r) => {
-        if (!r.ok) throw new Error("mapping.json not found");
+        if (!r.ok) throw new Error(tr("mapping.json not found"));
         return r.json();
       })
       .then((data) => {
@@ -212,7 +229,7 @@
         ok = false;
       }
       document.body.removeChild(ta);
-      if (!ok) return Promise.reject(new Error("Clipboard failed"));
+      if (!ok) return Promise.reject(new Error(tr("Clipboard failed")));
       return Promise.resolve();
     }
 
@@ -839,8 +856,8 @@
     });
   }
 
-  function renderAllViews(statusText, doneVerb) {
-    setStatus(statusText);
+  function renderAllViews() {
+    setStatus("Rendering…");
     const opts = renderOptions();
     scanParagraphs("__force_refresh__")
       .then((paragraphs) => {
@@ -852,7 +869,7 @@
         }
         const fontSizePt = Math.max(opts.minFontSizePt, 8);
         return applyRenderPlan(plan, fontSizePt, opts.compoundLayout, opts.stackStepHps).then((n) => {
-          setStatus(doneVerb + " " + n + " paragraph(s).", false);
+          setStatus("Rendered {n} paragraph(s).", false, { n: n });
         });
       })
       .catch((err) => {
@@ -866,10 +883,9 @@
     const composer = window.MarinaMojiComposer;
     const sizes = composer && composer.refreshSizes ? composer.refreshSizes() : Promise.resolve(0);
     return sizes.then((resized) => {
-      renderAllViews("Rendering…", "Rendered");
+      renderAllViews();
       if (resized) {
-        const el = document.getElementById("composer-status");
-        if (el) el.textContent = resized + " composed character(s) resized.";
+        say("composer-status", "{n} composed character(s) resized.", { n: resized });
       }
     });
   }
@@ -966,8 +982,9 @@
       true,
       function (count) {
         setStatus(
-          count ? "Restored source marks (" + count + ")." : "No kaeriten views found.",
-          false
+          count ? "Restored source marks ({n})." : "No kaeriten views found.",
+          false,
+          { n: count }
         );
       }
     );
@@ -1116,16 +1133,26 @@
         wire("btn-plain", runCopyPlain);
         wire("btn-composed-insert", () => {
           const composer = window.MarinaMojiComposer;
-          const status = document.getElementById("composer-status");
-          if (status) status.textContent = "Insert composed: loading…";
+          say("composer-status", "Insert composed: loading…");
           if (composer && composer.pollNow) composer.pollNow();
-          else if (status) status.textContent = "Composer hand-off script not loaded.";
+          else say("composer-status", "Composer hand-off script not loaded.");
         });
         if (window.MarinaMojiComposer && window.MarinaMojiComposer.start) {
           window.MarinaMojiComposer.start();
         }
       })
       .catch((err) => setStatus(String(err.message || err), true));
+  };
+
+  window.Asc.plugin.onTranslate = function () {
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      el.mmText = el.mmText || el.textContent.replace(/\s+/g, " ").trim();
+      el.textContent = tr(el.mmText);
+    });
+    ["status", "composer-status"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && el.mmMessage) say(id, el.mmMessage[0], el.mmMessage[1]);
+    });
   };
 
   window.Asc.plugin.onThemeChanged = function (theme) {

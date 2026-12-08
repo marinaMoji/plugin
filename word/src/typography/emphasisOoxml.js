@@ -3,6 +3,7 @@
  * Works on the string returned by Range.getOoxml() / accepted by insertOoxml().
  */
 
+import { t } from "../i18n.js";
 import { styleToEmVal } from "./emphasisStyles.js";
 import { setRunPropElement } from "./runPropsOoxml.js";
 
@@ -18,7 +19,7 @@ function emElement(emVal) {
  */
 export function setEmValInOoxml(ooxml, emVal) {
   const val = String(emVal || "").trim();
-  if (!val) throw new Error("Missing emphasis value.");
+  if (!val) throw new Error(t("Missing emphasis value."));
   return setRunPropElement(ooxml, "em", emElement(val));
 }
 

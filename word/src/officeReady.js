@@ -1,16 +1,19 @@
 /* global Office, Word */
 
+import { t } from "./i18n.js";
 import { wordEnumsReady } from "./wordEnums.js";
 import { quitWordHint } from "./platform.js";
 
-const CATALOG_HINT =
-  "Compléments shows a preview only — Word is not connected here. " +
-  "Open a document, then Accueil → Kaeriten → Kaeriten pane.";
+export function catalogHint() {
+  return t(
+    "Add-ins shows a preview only — Word is not connected here. Open a document, then Home → Kaeriten → Kaeriten pane."
+  );
+}
 
 function timeoutHint() {
-  return (
-    `Word did not connect. Check your internet connection, ${quitWordHint()}, ` +
-    "then reopen the pane from Accueil → Kaeriten."
+  return t(
+    "Word did not connect. Check your internet connection, {quit}, then reopen the pane from Home → Kaeriten.",
+    { quit: quitWordHint() }
   );
 }
 
@@ -33,9 +36,7 @@ export function whenOfficeReady(timeoutMs = 45000, { onSlow } = {}) {
   return new Promise((resolve, reject) => {
     if (typeof Office === "undefined") {
       reject(
-        new Error(
-          "Office.js did not load. Check your internet connection and restart Word."
-        )
+        new Error(t("Office.js did not load. Check your internet connection and restart Word."))
       );
       return;
     }
@@ -57,7 +58,7 @@ export function whenOfficeReady(timeoutMs = 45000, { onSlow } = {}) {
 
     const catalogTimer = setTimeout(() => {
       if (!hostConnected() && !wordApiAvailable()) {
-        onSlow?.(CATALOG_HINT);
+        onSlow?.(catalogHint());
       }
     }, 6000);
 
@@ -78,7 +79,7 @@ export function whenOfficeReady(timeoutMs = 45000, { onSlow } = {}) {
       window.removeEventListener("mm-office-ready", onWindowReady);
       const msg =
         !hostConnected() && !wordApiAvailable()
-          ? CATALOG_HINT
+          ? catalogHint()
           : timeoutHint();
       finish(() => reject(new Error(msg)));
     }, timeoutMs);
@@ -87,7 +88,7 @@ export function whenOfficeReady(timeoutMs = 45000, { onSlow } = {}) {
       const ready = Office.onReady((info) => {
         window.removeEventListener("mm-office-ready", onWindowReady);
         if (info.host && Office.HostType && info.host !== Office.HostType.Word) {
-          finish(() => reject(new Error("Open this add-in from Microsoft Word.")));
+          finish(() => reject(new Error(t("Open this add-in from Microsoft Word."))));
           return;
         }
         finish(() => resolve(info));
@@ -101,7 +102,7 @@ export function whenOfficeReady(timeoutMs = 45000, { onSlow } = {}) {
               Office.HostType &&
               info.host !== Office.HostType.Word
             ) {
-              finish(() => reject(new Error("Open this add-in from Microsoft Word.")));
+              finish(() => reject(new Error(t("Open this add-in from Microsoft Word."))));
               return;
             }
             finish(() => resolve(info || Office.context || {}));

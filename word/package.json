@@ -20,7 +20,7 @@
     "stop": "office-addin-debugging stop manifest.xml",
     "validate": "office-addin-manifest validate manifest.xml",
     "validate:production": "office-addin-manifest validate marinamoji-kaeriten-word.xml",
-    "test": "node tests/test_export.mjs && node tests/test_ooxml.mjs && node tests/test_update_check.mjs && node tests/test_baseline.mjs && node tests/test_composed.mjs && node tests/test_emphasis.mjs && node tests/test_typography.mjs && node tests/test_ribbon_message.mjs"
+    "test": "node tests/test_export.mjs && node tests/test_ooxml.mjs && node tests/test_update_check.mjs && node tests/test_baseline.mjs && node tests/test_composed.mjs && node tests/test_emphasis.mjs && node tests/test_typography.mjs && node tests/test_ribbon_message.mjs && node tests/test_i18n.mjs"
   },
   "devDependencies": {
     "@microsoft/office-js": "^1.1.110",

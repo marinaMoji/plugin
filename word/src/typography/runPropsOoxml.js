@@ -5,6 +5,8 @@
  * the selected text. Only the document part is ever read or changed here.
  */
 
+import { t } from "../i18n.js";
+
 const DOCUMENT_PART =
   /(<pkg:part\b[^>]*pkg:name="\/word\/document\.xml"[^>]*>)([\s\S]*?)(<\/pkg:part>)/i;
 
@@ -54,10 +56,10 @@ function setInRunBody(body, name, elementXml) {
  */
 export function setRunPropElement(ooxml, localName, elementXml) {
   if (typeof ooxml !== "string" || !ooxml) {
-    throw new Error("OOXML package is empty.");
+    throw new Error(t("OOXML package is empty."));
   }
   const name = String(localName || "").trim();
-  if (!name) throw new Error("Missing run property name.");
+  if (!name) throw new Error(t("Missing run property name."));
 
   return mapDocumentPart(ooxml, (xml) => {
     // Removal also covers paragraph marks.

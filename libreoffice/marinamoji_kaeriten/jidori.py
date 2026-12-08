@@ -26,6 +26,16 @@ try:
 except ImportError:
     _tate = None
 
+try:
+    from marinamoji_l10n import tr, ui_lang
+except ImportError:  # partial install: English
+
+    def tr(msgid, lang=None):
+        return msgid
+
+    def ui_lang():
+        return "en"
+
 # --- limits -----------------------------------------------------------------
 _N_MIN = 1
 _N_MAX = 40
@@ -133,13 +143,17 @@ def classify_jidori_length(grapheme_count):
     if n >= _REFUSE_LEN:
         return (
             "refuse",
-            "Selection is too long for jidori (maximum %d characters)." % (_REFUSE_LEN - 1),
+            tr("Selection is too long for jidori (maximum %d characters).")
+            % (_REFUSE_LEN - 1),
         )
     if n >= _CONFIRM_LEN:
         return (
             "confirm",
-            "Fit %d characters into a fixed cell count?\n"
-            "Long selections can look uneven." % n,
+            tr(
+                "Fit %d characters into a fixed cell count?\n"
+                "Long selections can look uneven."
+            )
+            % n,
         )
     return "ok", None
 
@@ -278,6 +292,7 @@ def _get_selection_range(doc, *, allow_collapsed=False):
 
 
 def _message(doc, title, text, kind="info"):
+    title, text = tr(title), tr(text)
     try:
         import uno
         from com.sun.star.awt.MessageBoxButtons import BUTTONS_OK
@@ -300,6 +315,7 @@ def _message(doc, title, text, kind="info"):
 
 
 def _confirm(doc, title, text):
+    title, text = tr(title), tr(text)
     try:
         import uno
         from com.sun.star.awt.MessageBoxButtons import BUTTONS_YES_NO
@@ -611,7 +627,7 @@ def _ask_n_cells(doc, default_n, explanation=""):
         dialog_model = smgr.createInstanceWithContext(
             "com.sun.star.awt.UnoControlDialogModel", ctx
         )
-        dialog_model.Title = "字取り · Jidori"
+        dialog_model.Title = tr("字取り · Jidori")
         dialog_model.Width = 200
         dialog_model.Height = 78
         dialog_model.Closeable = True
@@ -632,7 +648,7 @@ def _ask_n_cells(doc, default_n, explanation=""):
             PositionY=6,
             Width=180,
             Height=10,
-            Label="Fit the selected text into:",
+            Label=tr("Fit the selected text into:"),
         )
         _insert(
             "num",
@@ -655,7 +671,7 @@ def _ask_n_cells(doc, default_n, explanation=""):
             PositionY=22,
             Width=120,
             Height=10,
-            Label="character cells",
+            Label=tr("character cells"),
         )
         _insert(
             "hint",
@@ -665,7 +681,7 @@ def _ask_n_cells(doc, default_n, explanation=""):
             Width=180,
             Height=16,
             Label=explanation
-            or "Approximate fit to N full-width character positions.",
+            or tr("Approximate fit to N full-width character positions."),
             MultiLine=True,
         )
         _insert(
@@ -675,7 +691,7 @@ def _ask_n_cells(doc, default_n, explanation=""):
             PositionY=58,
             Width=45,
             Height=14,
-            Label="Apply",
+            Label=tr("Apply"),
             PushButtonType=1,
             DefaultButton=True,
         )
@@ -686,7 +702,7 @@ def _ask_n_cells(doc, default_n, explanation=""):
             PositionY=58,
             Width=45,
             Height=14,
-            Label="Cancel",
+            Label=tr("Cancel"),
             PushButtonType=2,
         )
 
@@ -714,7 +730,7 @@ def _ask_n_cells(doc, default_n, explanation=""):
             _message(
                 doc,
                 "marinaMoji jidori",
-                "Enter a whole number from %d to %d." % (_N_MIN, _N_MAX),
+                tr("Enter a whole number from %d to %d.") % (_N_MIN, _N_MAX),
                 kind="warning",
             )
             return None
@@ -723,7 +739,7 @@ def _ask_n_cells(doc, default_n, explanation=""):
         _message(
             doc,
             "marinaMoji jidori",
-            "Could not open the jidori dialog (%s)." % type(exc).__name__,
+            tr("Could not open the jidori dialog (%s).") % type(exc).__name__,
             kind="error",
         )
         return None
@@ -857,9 +873,9 @@ def apply_jidori(*_args):
         restore_base = snap
         default_n = initial_n(n, _session_last_n)
 
-    hint = "Approximate fit to N full-width character positions."
+    hint = tr("Approximate fit to N full-width character positions.")
     if vertical:
-        hint = "Vertical: expansion only (compression not supported)."
+        hint = tr("Vertical: expansion only (compression not supported).")
     N = _ask_n_cells(doc, default_n, explanation=hint)
     if N is None:
         return
@@ -882,7 +898,8 @@ def apply_jidori(*_args):
             _message(
                 doc,
                 "marinaMoji jidori",
-                "Cannot apply jidori for this selection and N.\n(%s)" % plan.note,
+                tr("Cannot apply jidori for this selection and N.\n(%s)")
+                % tr(plan.note),
                 kind="warning",
             )
         return

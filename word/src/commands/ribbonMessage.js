@@ -4,21 +4,13 @@
  * A ribbon command has no pane, so what it has to say goes in a small dialog.
  */
 
-/** Said when a ribbon Copy plain could not reach the clipboard. */
-const COPY_FAILED = {
-  en: "Automatic copy failed. Open the Kaeriten pane and use “Copy plain text” there.",
-  fr: "La copie automatique a échoué. Ouvrez le volet Kaeriten et utilisez « Copier le texte brut ».",
-  ja: "自動コピーに失敗しました。Kaeriten パネルを開き、「プレーンテキストをコピー」を使ってください。",
-};
+import { t } from "../i18n.js";
 
+/** Said when a ribbon Copy plain could not reach the clipboard. */
 export function copyFailedMessage() {
-  let tag = "";
-  try {
-    tag = Office?.context?.displayLanguage || "";
-  } catch {
-    /* Office not loaded */
-  }
-  return COPY_FAILED[String(tag).slice(0, 2).toLowerCase()] || COPY_FAILED.en;
+  return t(
+    "Automatic copy failed. Open the Kaeriten pane and use “Copy plain text” there."
+  );
 }
 
 /**
