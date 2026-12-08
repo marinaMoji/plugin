@@ -4,6 +4,7 @@
  * Group ruby Apply / Remove for Word.
  */
 
+import { t } from "../i18n.js";
 import { wordEnumsReady, W } from "../wordEnums.js";
 import {
   buildRubyReplaceOoxml,
@@ -32,12 +33,12 @@ function existingRubyBasePt(ooxml) {
 export async function runApplyRuby(reading) {
   const rt = String(reading || "").trim();
   if (!rt) {
-    throw new Error("Enter a ruby reading first.");
+    throw new Error(t("Enter a ruby reading first."));
   }
 
   await wordRun(async (context) => {
     if (!wordEnumsReady()) {
-      throw new Error("Word API still loading.");
+      throw new Error(t("Word API still loading."));
     }
     const sel = context.document.getSelection();
     sel.load("text");
@@ -51,7 +52,7 @@ export async function runApplyRuby(reading) {
     const hasRuby = ooxmlHasRuby(ooxml);
     const baseText = hasRuby ? rubyBaseTextFromOoxml(ooxml) : sel.text || "";
     if (selectionTextIsEmpty(baseText)) {
-      throw new Error("Select the base text that should receive a ruby reading.");
+      throw new Error(t("Select the base text that should receive a ruby reading."));
     }
     assertRubyApplyAllowed(ooxml);
     // On a ruby the selection mixes base and reading sizes; use the recorded base.
@@ -69,16 +70,14 @@ export async function runApplyRuby(reading) {
     await context.sync();
   });
 
-  return "Applied ruby.";
+  return t("Applied ruby.");
 }
 
 export async function runRemoveRuby() {
   let found = false;
   await patchSelectionOoxml(({ ooxml }) => {
     if (!ooxmlHasRuby(ooxml)) {
-      throw new Error(
-        "No ruby found in the selection. Select the base text (or a range that includes the ruby)."
-      );
+      throw new Error(t("No ruby found in the selection. Select the base text (or a range that includes the ruby)."));
     }
     found = true;
     return unwrapRubyInOoxml(ooxml);
@@ -87,5 +86,5 @@ export async function runRemoveRuby() {
     // the OOXML check above decides instead.
     allowEmpty: true,
   });
-  return found ? "Removed ruby." : "Done.";
+  return found ? t("Removed ruby.") : t("Done.");
 }

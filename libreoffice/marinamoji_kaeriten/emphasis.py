@@ -18,6 +18,16 @@ try:
 except ImportError:
     _prefs = None
 
+try:
+    from marinamoji_l10n import tr, ui_lang
+except ImportError:  # partial install: English
+
+    def tr(msgid, lang=None):
+        return msgid
+
+    def ui_lang():
+        return "en"
+
 # com.sun.star.text.FontEmphasis
 _EMPHASIS_NONE = 0
 _EMPHASIS_DOT_ABOVE = 1
@@ -219,6 +229,7 @@ def _get_selection_range(doc, *, allow_collapsed=False):
 
 
 def _message(doc, title, text, kind="warning"):
+    title, text = tr(title), tr(text)
     try:
         from com.sun.star.awt.MessageBoxButtons import BUTTONS_OK
         from com.sun.star.awt.MessageBoxType import ERRORBOX, INFOBOX, WARNINGBOX
@@ -304,14 +315,11 @@ def document_default_style(doc):
     return _prefs.get_emphasis_default(doc)
 
 
-def apply_style_tooltip(doc, lang="en"):
+def apply_style_tooltip(doc, lang=None):
     style = document_default_style(doc)
+    lang = lang or ui_lang()
     name = short_name(style, lang)
-    if lang.startswith("ja"):
-        return "圏点を付ける — %s" % name
-    if lang.startswith("fr"):
-        return "Appliquer des points d'emphase — %s" % name
-    return "Apply emphasis marks — %s" % name
+    return tr("Apply emphasis marks — %s", lang[:2]) % name
 
 
 def _anchor_inside_emphasis(text, text_range):
@@ -567,7 +575,7 @@ def _ask_default_style(doc, current):
             PositionY=70,
             Width=45,
             Height=14,
-            Label="OK",
+            Label=tr("OK"),
             PushButtonType=1,
             DefaultButton=True,
         )
@@ -578,7 +586,7 @@ def _ask_default_style(doc, current):
             PositionY=70,
             Width=45,
             Height=14,
-            Label="Cancel",
+            Label=tr("Cancel"),
             PushButtonType=2,
         )
 
@@ -608,7 +616,7 @@ def _ask_default_style(doc, current):
         _message(
             doc,
             "marinaMoji emphasis",
-            "Could not open the default dialog (%s)." % type(exc).__name__,
+            tr("Could not open the default dialog (%s).") % type(exc).__name__,
             kind="error",
         )
         return None
@@ -637,16 +645,18 @@ def set_emphasis_default(*_args):
         _message(
             doc,
             "marinaMoji emphasis",
-            "Could not save the document default (%s)." % detail,
+            tr("Could not save the document default (%s).") % tr(detail),
             kind="error",
         )
         return
     _message(
         doc,
         "marinaMoji emphasis",
-        "Document default is now %s.\n"
-        "Existing emphasis marks were not changed."
-        % short_name(chosen, "en"),
+        tr(
+            "Document default is now %s.\n"
+            "Existing emphasis marks were not changed."
+        )
+        % short_name(chosen, ui_lang()),
         kind="info",
     )
 
@@ -734,7 +744,7 @@ def _choose_emphasis_action_dialog(doc):
             PositionY=85,
             Width=45,
             Height=14,
-            Label="OK",
+            Label=tr("OK"),
             PushButtonType=1,
             DefaultButton=True,
         )
@@ -745,7 +755,7 @@ def _choose_emphasis_action_dialog(doc):
             PositionY=85,
             Width=45,
             Height=14,
-            Label="Cancel",
+            Label=tr("Cancel"),
             PushButtonType=2,
         )
 

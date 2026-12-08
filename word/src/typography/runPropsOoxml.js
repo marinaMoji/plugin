@@ -2,6 +2,7 @@
  * Shared helpers for injecting / clearing elements inside every text run's w:rPr.
  */
 
+import { t } from "../i18n.js";
 /**
  * Replace or inject a run-property element on every text run.
  * @param {string} ooxml
@@ -11,10 +12,10 @@
  */
 export function setRunPropElement(ooxml, localName, elementXml) {
   if (typeof ooxml !== "string" || !ooxml) {
-    throw new Error("OOXML package is empty.");
+    throw new Error(t("OOXML package is empty."));
   }
   const name = String(localName || "").trim();
-  if (!name) throw new Error("Missing run property name.");
+  if (!name) throw new Error(t("Missing run property name."));
 
   const selfRe = new RegExp(
     `<w:${name}\\b[^>]*?(?:\\/>|>\\s*<\\/w:${name}>)`,

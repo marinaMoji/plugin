@@ -3,6 +3,7 @@
  * Stored in Office document settings (survives save in desktop Word).
  */
 
+import { t } from "../i18n.js";
 import {
   EMPHASIS_BUILTIN_DEFAULT,
   normalizeEmphasisStyleId,
@@ -32,7 +33,7 @@ function saveSettings() {
         reject(
           new Error(
             (result.error && result.error.message) ||
-              "Could not save document settings."
+              t("Could not save document settings.")
           )
         );
       }
@@ -58,11 +59,11 @@ export function getEmphasisDefault() {
 export async function setEmphasisDefault(styleId) {
   const normalized = normalizeEmphasisStyleId(styleId);
   if (!normalized) {
-    throw new Error("Unsupported emphasis style.");
+    throw new Error(t("Unsupported emphasis style."));
   }
   const settings = settingsApi();
   if (!settings || typeof settings.set !== "function") {
-    throw new Error("Document settings are not available in this host.");
+    throw new Error(t("Document settings are not available in this host."));
   }
   settings.set(PROP_EMPHASIS_DEFAULT, normalized);
   await saveSettings();

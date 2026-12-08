@@ -3,6 +3,8 @@
  * Failures are silent — never block Render.
  */
 
+import { t } from "./i18n.js";
+
 /* global __MM_WORD_VERSION__, __MM_WORD_MANIFEST__, __MM_VERSION_JSON_URL__ */
 
 export const DEFAULT_VERSION_JSON_URL =
@@ -124,11 +126,13 @@ export function showUpdateBanner(host, info) {
 
   let body;
   if (info.manifestNewer) {
-    body =
-      "A newer Word add-in registration is available. Download the Mac installer or production manifest from the release page, install it, then quit and reopen Word.";
+    body = t(
+      "A newer Word add-in registration is available. Download the Mac installer or production manifest from the release page, install it, then quit and reopen Word."
+    );
   } else {
-    body =
-      "A newer Word add-in build is available. Quit and reopen Word (online) to load the latest code from GitHub Pages.";
+    body = t(
+      "A newer Word add-in build is available. Quit and reopen Word (online) to load the latest code from GitHub Pages."
+    );
   }
 
   const text = document.createElement("p");
@@ -137,7 +141,10 @@ export function showUpdateBanner(host, info) {
 
   const meta = document.createElement("p");
   meta.className = "update-banner-meta";
-  meta.textContent = `Remote ${info.remoteWord} · local ${localWordVersion()}`;
+  meta.textContent = t("Remote {remote} · local {local}", {
+    remote: info.remoteWord,
+    local: localWordVersion(),
+  });
 
   const actions = document.createElement("div");
   actions.className = "update-banner-actions";
@@ -146,12 +153,12 @@ export function showUpdateBanner(host, info) {
   link.href = info.releaseUrl;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
-  link.textContent = "Release notes";
+  link.textContent = t("Release notes");
 
   const dismiss = document.createElement("button");
   dismiss.type = "button";
   dismiss.className = "update-banner-dismiss";
-  dismiss.textContent = "Dismiss";
+  dismiss.textContent = t("Dismiss");
   dismiss.addEventListener("click", () => {
     banner.remove();
     try {

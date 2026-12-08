@@ -9,6 +9,7 @@
  *  3. This button reads the clipboard and inserts via XmlSvg (desktop Word).
  */
 
+import { t as tr } from "./i18n.js";
 import { isXmlSvgSupported } from "./wordSvgSpike.js";
 import { W } from "./wordEnums.js";
 import { shortcut } from "./platform.js";
@@ -97,7 +98,7 @@ async function insertPlainTextAtCaret(text) {
     inserted.select("End");
     await context.sync();
   });
-  return `Inserted ${t} as text (an encoded character needs no drawing).`;
+  return tr("Inserted {text} as text (an encoded character needs no drawing).", { text: t });
 }
 
 async function selectionFontSizePt() {
@@ -128,7 +129,9 @@ function setSelectedSvg(svgString, imageWidthPt) {
         reject(
           new Error(
             err.message ||
-              `XmlSvg insert failed (${err.code || result.status || "unknown"})`
+              tr("XmlSvg insert failed ({code})", {
+                code: err.code || result.status || "?",
+              })
           )
         );
       }
@@ -274,9 +277,8 @@ async function resizeComposed(context, mine) {
  */
 export async function runInsertComposedCharacter() {
   if (!isXmlSvgSupported()) {
-    return (
-      "Composed SVG needs Word desktop (ImageCoercion 1.2). " +
-      "Word on the web cannot insert SVG this way."
+    return tr(
+      "Composed SVG needs Word desktop (ImageCoercion 1.2). Word on the web cannot insert SVG this way."
     );
   }
 
@@ -284,16 +286,25 @@ export async function runInsertComposedCharacter() {
   if (svg) return insertComposedSvgText(svg);
   if (looksLikeEncodedChars(text)) return insertPlainTextAtCaret(text);
   if (readable) {
-    return (
-      "The clipboard has no composed drawing. Click Insert in the character " +
-      "composer first. (An encoded character can simply be pasted into the " +
-      `document with ${shortcut("V")}.)`
+    return tr(
+      "The clipboard has no composed drawing. Click Insert in the character composer first. (An encoded character can simply be pasted into the document with {paste}.)",
+      { paste: shortcut("V") }
     );
   }
-  return (
-    "Word did not let the pane read the clipboard. Click Insert in the composer, " +
-    `then press ${shortcut("V")} in the paste box below. An encoded character ` +
-    `can also be pasted straight into the document with ${shortcut("V")}.`
+  return pasteBoxMessage();
+}
+
+/** Asks for a manual paste; the task pane opens its paste box on this message. */
+export function pasteBoxMessage() {
+  return tr(
+    "Word did not let the pane read the clipboard. Click Insert in the composer, then press {paste} in the paste box below. An encoded character can also be pasted straight into the document with {paste}.",
+    { paste: shortcut("V") }
+  );
+}
+
+export function notADrawingMessage() {
+  return tr(
+    "That is not a composed drawing. Click Insert in the character composer, then paste."
   );
 }
 
@@ -302,12 +313,15 @@ export async function insertComposedSvgText(svg) {
   if (!looksLikeSvg(svg)) {
     // The composer copies an encoded character as plain text.
     if (looksLikeEncodedChars(svg)) return insertPlainTextAtCaret(svg);
-    return "That is not a composed drawing. Click Insert in the character composer, then paste.";
+    return notADrawingMessage();
   }
   svg = svg.trim();
   const hostPt = await selectionFontSizePt();
   await setSelectedSvg(svg, composedMetrics(hostPt).sizePt);
   const ids = idsFromSvg(svg);
   await tagInsertedPicture(ids, hostPt);
-  return `Inserted composed character (${ids}) at ~${hostPt} pt.`;
+  return tr("Inserted composed character ({ids}) at ~{size} pt.", {
+    ids,
+    size: hostPt,
+  });
 }

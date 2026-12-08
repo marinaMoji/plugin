@@ -3,6 +3,7 @@
  * Pure logic — no Word API.
  */
 
+import { N_ } from "../i18n.js";
 export const OK = "ok";
 export const CONFIRM = "confirm";
 export const REFUSE = "refuse";
@@ -95,7 +96,7 @@ export function classifySelection(text) {
       "empty",
       kind,
       n,
-      "Select a short number or letter sequence for tate-chū-yoko."
+      N_("Select a short number or letter sequence for tate-chū-yoko.")
     );
   }
   if (kind === "unsafe") {
@@ -104,7 +105,7 @@ export function classifySelection(text) {
       "unsafe",
       kind,
       n,
-      "This selection crosses a line or paragraph break."
+      N_("This selection crosses a line or paragraph break.")
     );
   }
   if (kind === "japanese") {
@@ -113,8 +114,7 @@ export function classifySelection(text) {
       "japanese",
       kind,
       n,
-      "Tate-chū-yoko is for short digits or letters in vertical text " +
-        "(for example `12` in `令和12年`), not the surrounding Japanese."
+      N_("Tate-chū-yoko is for short digits or letters in vertical text (for example `12` in `令和12年`), not the surrounding Japanese.")
     );
   }
   if (kind === "other" || kind === "mixed") {
@@ -123,7 +123,7 @@ export function classifySelection(text) {
       "inappropriate",
       kind,
       n,
-      "Tate-chū-yoko is for short horizontal digit or letter sequences."
+      N_("Tate-chū-yoko is for short horizontal digit or letter sequences.")
     );
   }
   if (n === 1) {
@@ -132,7 +132,7 @@ export function classifySelection(text) {
       "too_short",
       kind,
       n,
-      "A single character is not conventional tate-chū-yoko. Select two digits or letters."
+      N_("A single character is not conventional tate-chū-yoko. Select two digits or letters.")
     );
   }
   if (n === 2 && (kind === "digits" || kind === "latin" || kind === "alnum")) {
@@ -151,8 +151,7 @@ export function classifySelection(text) {
       "extended",
       kind,
       n,
-      "This selection is longer than a conventional two-character tate-chū-yoko. " +
-        "Characters may look compressed. Apply anyway?"
+      N_("This selection is longer than a conventional two-character tate-chū-yoko. Characters may look compressed. Apply anyway?")
     );
   }
   if (n >= 5) {
@@ -161,7 +160,7 @@ export function classifySelection(text) {
       "too_long",
       kind,
       n,
-      "This selection is too long for conventional tate-chū-yoko."
+      N_("This selection is too long for conventional tate-chū-yoko.")
     );
   }
   return verdict(
@@ -169,8 +168,8 @@ export function classifySelection(text) {
     "inappropriate",
     kind,
     n,
-    "Tate-chū-yoko is for short horizontal digit or letter sequences."
-  );
+    N_("Tate-chū-yoko is for short horizontal digit or letter sequences.")
+    );
 }
 
 /** Pure helper reused by warichū. */

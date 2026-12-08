@@ -33,7 +33,7 @@ cp "${SRC}/marinamoji_kaeriten.py" "${SRC}/export_core.py" "${SRC}/composer_hand
    "${SRC}/warichu.py" "${SRC}/ruby.py" "${SRC}/emphasis.py" "${SRC}/typography_prefs.py" \
    "${SRC}/tatechuyoko.py" "${SRC}/typography_analysis.py" "${SRC}/typography_inspector.py" \
    "${SRC}/jidori.py" "${SRC}/jidori_math.py" "${SRC}/about.py" \
-   "${SRC}/marinamoji_theme.py" \
+   "${SRC}/marinamoji_theme.py" "${SRC}/marinamoji_l10n.py" \
    "${BUILD}/Scripts/python/"
 cp "${PLUGIN}/mapping.json" "${BUILD}/Scripts/python/marinamoji_mapping.json"
 # Offline About guide (HTML + specimens + logo)

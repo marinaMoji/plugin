@@ -4,6 +4,7 @@
  * Keyboard wording for messages: ⌘ on a Mac, Ctrl elsewhere (Windows).
  */
 
+import { t } from "./i18n.js";
 export function isMac() {
   try {
     const p = Office?.context?.platform;
@@ -27,5 +28,5 @@ export function shortcut(letter) {
 
 /** How to quit Word, for hints. */
 export function quitWordHint() {
-  return isMac() ? "quit Word (⌘Q)" : "close Word";
+  return isMac() ? t("quit Word (⌘Q)") : t("close Word");
 }

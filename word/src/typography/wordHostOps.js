@@ -4,13 +4,12 @@
  * Shared Word.run helpers for typography OOXML apply/remove.
  */
 
+import { t } from "../i18n.js";
 import { wordEnumsReady, W } from "../wordEnums.js";
 
 export async function wordRun(fn) {
   if (!wordEnumsReady()) {
-    throw new Error(
-      "Word API still loading. Wait a few seconds and try again, or reopen the pane."
-    );
+    throw new Error(t("Word API still loading. Wait a few seconds and try again, or reopen the pane."));
   }
   return Word.run(fn);
 }
@@ -48,7 +47,7 @@ export async function patchSelectionOoxml(patchFn, opts = {}) {
     await context.sync();
 
     if (!allowEmpty && selectionTextIsEmpty(sel.text)) {
-      throw new Error("Select text first.");
+      throw new Error(t("Select text first."));
     }
 
     meta.text = sel.text || "";
@@ -61,7 +60,7 @@ export async function patchSelectionOoxml(patchFn, opts = {}) {
     const pkg = sel.getOoxml();
     await context.sync();
     if (!pkg.value) {
-      throw new Error("Could not read the selection as OOXML.");
+      throw new Error(t("Could not read the selection as OOXML."));
     }
 
     const patched = await patchFn({

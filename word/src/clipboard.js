@@ -4,6 +4,7 @@
  * textarea in the task pane and execCommand while it is focused.
  */
 
+import { t } from "./i18n.js";
 const EXPORT_BOX_ID = "export-copy";
 
 function getExportTextarea() {
@@ -41,7 +42,7 @@ function tryExecCommandCopy(element) {
 export async function writeClipboardText(text) {
   const payload = String(text ?? "");
   if (!payload) {
-    throw new Error("Nothing to copy.");
+    throw new Error(t("Nothing to copy."));
   }
 
   focusTaskPane();

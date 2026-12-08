@@ -11,8 +11,14 @@
   <Version>1.0.0.0</Version>
   <ProviderName>marinaMoji</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
-  <DisplayName DefaultValue="marinaMoji Kaeriten"/>
-  <Description DefaultValue="Format Unicode Kanbun kaeriten (reading marks) in Word. Make room for character."/>
+  <DisplayName DefaultValue="marinaMoji Kaeriten">
+    <Override Locale="fr-FR" Value="marinaMoji Kaeriten"/>
+    <Override Locale="ja-JP" Value="marinaMoji 返り点"/>
+  </DisplayName>
+  <Description DefaultValue="Format Unicode Kanbun kaeriten (reading marks) in Word. Make room for character.">
+    <Override Locale="fr-FR" Value="Mettre en forme dans Word les kaeriten (marques de lecture du kanbun) en Unicode. Make room for character."/>
+    <Override Locale="ja-JP" Value="Word で Unicode の漢文返り点を整形します。Make room for character."/>
+  </Description>
   <IconUrl DefaultValue="MARINAMOJI_PLUGIN_BASE/assets/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="MARINAMOJI_PLUGIN_BASE/assets/icon-64.png"/>
   <!-- Must be a public https page — not GitHub (Marketplace FAQ). -->
@@ -130,18 +136,48 @@
         <bt:Url id="Taskpane.Url" DefaultValue="MARINAMOJI_PLUGIN_BASE/taskpane.html"/>
       </bt:Urls>
       <bt:ShortStrings>
-        <bt:String id="Group.Label" DefaultValue="Kaeriten"/>
-        <bt:String id="ShowPane.Label" DefaultValue="Kaeriten pane"/>
-        <bt:String id="Render.Label" DefaultValue="Render"/>
-        <bt:String id="Unrender.Label" DefaultValue="Unrender"/>
-        <bt:String id="Refresh.Label" DefaultValue="Refresh"/>
-        <bt:String id="CopyPlain.Label" DefaultValue="Copy plain"/>
+        <bt:String id="Group.Label" DefaultValue="Kaeriten">
+          <bt:Override Locale="fr-FR" Value="Kaeriten"/>
+          <bt:Override Locale="ja-JP" Value="返り点"/>
+        </bt:String>
+        <bt:String id="ShowPane.Label" DefaultValue="Kaeriten pane">
+          <bt:Override Locale="fr-FR" Value="Volet Kaeriten"/>
+          <bt:Override Locale="ja-JP" Value="返り点パネル"/>
+        </bt:String>
+        <bt:String id="Render.Label" DefaultValue="Render">
+          <bt:Override Locale="fr-FR" Value="Rendu"/>
+          <bt:Override Locale="ja-JP" Value="整形"/>
+        </bt:String>
+        <bt:String id="Unrender.Label" DefaultValue="Unrender">
+          <bt:Override Locale="fr-FR" Value="Annuler le rendu"/>
+          <bt:Override Locale="ja-JP" Value="整形を解除"/>
+        </bt:String>
+        <bt:String id="Refresh.Label" DefaultValue="Refresh">
+          <bt:Override Locale="fr-FR" Value="Actualiser"/>
+          <bt:Override Locale="ja-JP" Value="更新"/>
+        </bt:String>
+        <bt:String id="CopyPlain.Label" DefaultValue="Copy plain">
+          <bt:Override Locale="fr-FR" Value="Copier en texte brut"/>
+          <bt:Override Locale="ja-JP" Value="テキストをコピー"/>
+        </bt:String>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="ShowPane.Tip" DefaultValue="Open the marinaMoji Kaeriten task pane."/>
-        <bt:String id="Render.Tip" DefaultValue="Format new kaeriten marks and update existing views (font size, orientation)."/>
-        <bt:String id="Unrender.Tip" DefaultValue="Restore Unicode marks and remove kaeriten views."/>
-        <bt:String id="CopyPlain.Tip" DefaultValue="Copy canonical Unicode to the clipboard."/>
+        <bt:String id="ShowPane.Tip" DefaultValue="Open the marinaMoji Kaeriten task pane.">
+          <bt:Override Locale="fr-FR" Value="Ouvrir le volet marinaMoji Kaeriten."/>
+          <bt:Override Locale="ja-JP" Value="marinaMoji 返り点パネルを開きます。"/>
+        </bt:String>
+        <bt:String id="Render.Tip" DefaultValue="Format new kaeriten marks and update existing views (font size, orientation).">
+          <bt:Override Locale="fr-FR" Value="Mettre en forme les nouveaux kaeriten et actualiser les existants (corps, orientation)."/>
+          <bt:Override Locale="ja-JP" Value="新しい返り点を整形し、整形済みの表示（文字サイズ・組み方向）を更新します。"/>
+        </bt:String>
+        <bt:String id="Unrender.Tip" DefaultValue="Restore Unicode marks and remove kaeriten views.">
+          <bt:Override Locale="fr-FR" Value="Rétablir les marques Unicode et retirer la mise en forme des kaeriten."/>
+          <bt:Override Locale="ja-JP" Value="Unicode の返り点に戻し、整形した表示を削除します。"/>
+        </bt:String>
+        <bt:String id="CopyPlain.Tip" DefaultValue="Copy canonical Unicode to the clipboard.">
+          <bt:Override Locale="fr-FR" Value="Copier l’Unicode canonique dans le presse-papiers."/>
+          <bt:Override Locale="ja-JP" Value="正規の Unicode 表記をクリップボードにコピーします。"/>
+        </bt:String>
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>

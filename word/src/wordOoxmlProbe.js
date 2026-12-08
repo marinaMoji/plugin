@@ -3,6 +3,7 @@
  * Word has no validate-only API; we use structural checks + a scratch insert at doc end.
  */
 
+import { t } from "./i18n.js";
 import { W } from "./wordEnums.js";
 import { SOURCE_PREFIX } from "./exportCore.js";
 
@@ -35,10 +36,10 @@ export function sanityCheckOoxml(ooxml) {
     }
   }
   if (!ooxml.includes("wp:inline") && !ooxml.includes("<w:sdt")) {
-    errors.push("Missing kaeriten view (wp:inline or w:sdt)");
+    errors.push(t("Missing kaeriten view (wp:inline or w:sdt)"));
   }
   if (!ooxml.includes(SOURCE_PREFIX)) {
-    errors.push("Missing marinaMoji source tag in descr/tag");
+    errors.push(t("Missing marinaMoji source tag in descr/tag"));
   }
   return { ok: errors.length === 0, errors };
 }

@@ -7,6 +7,29 @@
   <title>marinaMoji</title>
   <link rel="stylesheet" href="taskpane.css" />
   <script>
+    /* Shown before taskpane.js loads, so translated here rather than in locales.js. */
+    window.__mmBootText = function (en) {
+      var lang = String(navigator.language || "en").slice(0, 2).toLowerCase();
+      var text = {
+        fr: {
+          "Loading marinaMoji…": "Chargement de marinaMoji…",
+          "Error: ": "Erreur : ",
+          "Could not load Office.js from Microsoft CDN. Check network access.":
+            "Impossible de charger Office.js depuis le CDN de Microsoft. Vérifiez la connexion réseau.",
+          "Office.js did not become ready. Open this pane from Word (Home → Kaeriten).":
+            "Office.js n’a pas démarré. Ouvrez ce volet depuis Word (Accueil → Kaeriten)."
+        },
+        ja: {
+          "Loading marinaMoji…": "marinaMoji を読み込んでいます…",
+          "Error: ": "エラー: ",
+          "Could not load Office.js from Microsoft CDN. Check network access.":
+            "Microsoft の CDN から Office.js を読み込めません。ネットワーク接続を確認してください。",
+          "Office.js did not become ready. Open this pane from Word (Home → Kaeriten).":
+            "Office.js の準備ができませんでした。Word からこのパネルを開いてください（ホーム → 返り点）。"
+        }
+      };
+      return (text[lang] && text[lang][en]) || en;
+    };
     window.__mmBoot = function (msg, isErr) {
       var el = document.getElementById("boot");
       if (el) {
@@ -15,7 +38,7 @@
       }
     };
     window.onerror = function (msg) {
-      window.__mmBoot("Error: " + msg, true);
+      window.__mmBoot(window.__mmBootText("Error: ") + msg, true);
     };
   </script>
   <script>
@@ -45,7 +68,7 @@
       hosted.onerror = function () {
         window.__mmBoot &&
           window.__mmBoot(
-            "Could not load Office.js from Microsoft CDN. Check network access.",
+            window.__mmBootText("Could not load Office.js from Microsoft CDN. Check network access."),
             true
           );
       };
@@ -54,7 +77,7 @@
         if (typeof Office === "undefined" || !Office.onReady) {
           window.__mmBoot &&
             window.__mmBoot(
-              "Office.js did not become ready. Open this pane from Word (Home → Kaeriten).",
+              window.__mmBootText("Office.js did not become ready. Open this pane from Word (Home → Kaeriten)."),
               true
             );
         }
@@ -64,6 +87,9 @@
 </head>
 <body>
   <p id="boot" class="boot">Loading marinaMoji…</p>
+  <script>
+    document.getElementById("boot").textContent = window.__mmBootText("Loading marinaMoji…");
+  </script>
 
   <div id="app" class="app" hidden>
     <header class="app-header">
@@ -82,8 +108,7 @@
         id="btn-help"
         class="help-btn"
         aria-label="About marinaMoji"
-        title="About marinaMoji"
-      >?</button>
+        title="About marinaMoji" data-i18n-attr="aria-label title">?</button>
     </header>
 
     <!-- Update banner injected by taskpane.js when version.json reports a newer build -->
@@ -92,61 +117,61 @@
       <!-- Kaeriten -->
       <section class="tool" aria-labelledby="title-kaeriten">
         <div class="tool-head">
-          <h2 id="title-kaeriten" class="tool-title">Kaeriten · 返り点</h2>
-          <button type="button" class="info-btn" data-help="kaeriten" aria-expanded="false" aria-controls="help-kaeriten" aria-label="Help for Kaeriten">ⓘ</button>
+          <h2 id="title-kaeriten" class="tool-title" data-i18n>Kaeriten · 返り点</h2>
+          <button type="button" class="info-btn" data-help="kaeriten" aria-expanded="false" aria-controls="help-kaeriten" aria-label="Help for Kaeriten" data-i18n-attr="aria-label">ⓘ</button>
         </div>
-        <p id="help-kaeriten" class="help-pop" hidden>
+        <p id="help-kaeriten" class="help-pop" hidden data-i18n>
           Render return marks in the selection or document. Unrender restores ㆒㆑. Empty selection = whole document.
         </p>
         <div class="tool-row">
-          <button type="button" id="btn-render" class="btn-primary">Render</button>
-          <button type="button" id="btn-unrender" class="btn-secondary">Unrender</button>
-          <label class="inline-check" title="Compound adjacent marks (一/レ)">
+          <button type="button" id="btn-render" class="btn-primary" data-i18n>Render</button>
+          <button type="button" id="btn-unrender" class="btn-secondary" data-i18n>Unrender</button>
+          <label class="inline-check" title="Compound adjacent marks (一/レ)" data-i18n-attr="title">
             <input type="checkbox" id="opt-compound-touch" />
-            <span>Compound</span>
+            <span data-i18n>Compound</span>
           </label>
         </div>
         <p id="scope-indicator" class="scope-line" aria-live="polite">Scope: —</p>
-        <p id="launch-hint" class="launch-hint" hidden>
-          If you opened this from <strong>Compléments</strong>, Word only shows a preview.
-          Open a document, then <strong>Accueil → Kaeriten → Kaeriten pane</strong>.
+        <p id="launch-hint" class="launch-hint" data-i18n-html hidden>
+          If you opened this from <strong>Add-ins</strong>, Word only shows a preview.
+          Open a document, then <strong>Home → Kaeriten → Kaeriten pane</strong>.
         </p>
       </section>
 
       <!-- Warichū -->
       <section class="tool" aria-labelledby="title-warichu">
         <div class="tool-head">
-          <h2 id="title-warichu" class="tool-title">Warichū · 割注</h2>
-          <button type="button" class="info-btn" data-help="warichu" aria-expanded="false" aria-controls="help-warichu" aria-label="Help for Warichū">ⓘ</button>
+          <h2 id="title-warichu" class="tool-title" data-i18n>Warichū · 割注</h2>
+          <button type="button" class="info-btn" data-help="warichu" aria-expanded="false" aria-controls="help-warichu" aria-label="Help for Warichū" data-i18n-attr="aria-label">ⓘ</button>
         </div>
-        <p id="help-warichu" class="help-pop" hidden>
+        <p id="help-warichu" class="help-pop" hidden data-i18n>
           Select only the annotation text, not the whole paragraph.
         </p>
         <div class="tool-row">
-          <button type="button" id="btn-warichu-apply" class="btn-primary">Apply</button>
-          <button type="button" id="btn-warichu-remove" class="btn-secondary">Remove</button>
+          <button type="button" id="btn-warichu-apply" class="btn-primary" data-i18n>Apply</button>
+          <button type="button" id="btn-warichu-remove" class="btn-secondary" data-i18n>Remove</button>
         </div>
       </section>
 
       <!-- Tate-chū-yoko -->
       <section class="tool" aria-labelledby="title-tate">
         <div class="tool-head">
-          <h2 id="title-tate" class="tool-title">Tate-chū-yoko · 縦中横</h2>
-          <button type="button" class="info-btn" data-help="tate" aria-expanded="false" aria-controls="help-tate" aria-label="Help for Tate-chū-yoko">ⓘ</button>
+          <h2 id="title-tate" class="tool-title" data-i18n>Tate-chū-yoko · 縦中横</h2>
+          <button type="button" class="info-btn" data-help="tate" aria-expanded="false" aria-controls="help-tate" aria-label="Help for Tate-chū-yoko" data-i18n-attr="aria-label">ⓘ</button>
         </div>
-        <p id="help-tate" class="help-pop" hidden>
+        <p id="help-tate" class="help-pop" hidden data-i18n>
           Short digits or letters in vertical text (e.g. 12 in 令和12年).
         </p>
         <div class="tool-row">
-          <button type="button" id="btn-tate-apply" class="btn-primary">Apply</button>
-          <button type="button" id="btn-tate-remove" class="btn-secondary">Remove</button>
+          <button type="button" id="btn-tate-apply" class="btn-primary" data-i18n>Apply</button>
+          <button type="button" id="btn-tate-remove" class="btn-secondary" data-i18n>Remove</button>
         </div>
         <!-- In-pane confirmation: Word add-ins block window.confirm. -->
         <div id="tate-confirm" class="confirm-box" role="alertdialog" aria-labelledby="tate-confirm-msg" hidden>
           <p id="tate-confirm-msg" class="confirm-msg"></p>
           <div class="tool-row">
-            <button type="button" id="btn-tate-confirm-yes" class="btn-primary">Apply anyway</button>
-            <button type="button" id="btn-tate-confirm-no" class="btn-secondary">Cancel</button>
+            <button type="button" id="btn-tate-confirm-yes" class="btn-primary" data-i18n>Apply anyway</button>
+            <button type="button" id="btn-tate-confirm-no" class="btn-secondary" data-i18n>Cancel</button>
           </div>
         </div>
       </section>
@@ -154,27 +179,27 @@
       <!-- Emphasis -->
       <section class="tool" aria-labelledby="title-emphasis">
         <div class="tool-head">
-          <h2 id="title-emphasis" class="tool-title">Emphasis · 圏点</h2>
-          <button type="button" class="info-btn" data-help="emphasis" aria-expanded="false" aria-controls="help-emphasis" aria-label="Help for Emphasis">ⓘ</button>
+          <h2 id="title-emphasis" class="tool-title" data-i18n>Emphasis · 圏点</h2>
+          <button type="button" class="info-btn" data-help="emphasis" aria-expanded="false" aria-controls="help-emphasis" aria-label="Help for Emphasis" data-i18n-attr="aria-label">ⓘ</button>
         </div>
-        <p id="help-emphasis" class="help-pop" hidden>
+        <p id="help-emphasis" class="help-pop" hidden data-i18n>
           Choose a mark, then Apply. “Set as document default” does not rewrite existing marks.
         </p>
         <div class="tool-row">
-          <select id="opt-emphasis-style" class="grow-input" aria-label="Emphasis mark style"></select>
-          <button type="button" id="btn-emphasis-apply" class="btn-primary">Apply</button>
-          <button type="button" id="btn-emphasis-remove" class="btn-secondary">Remove</button>
+          <select id="opt-emphasis-style" class="grow-input" aria-label="Emphasis mark style" data-i18n-attr="aria-label"></select>
+          <button type="button" id="btn-emphasis-apply" class="btn-primary" data-i18n>Apply</button>
+          <button type="button" id="btn-emphasis-remove" class="btn-secondary" data-i18n>Remove</button>
         </div>
-        <button type="button" id="btn-emphasis-default" class="link-action">Set as document default</button>
+        <button type="button" id="btn-emphasis-default" class="link-action" data-i18n>Set as document default</button>
       </section>
 
       <!-- Ruby -->
       <section class="tool" aria-labelledby="title-ruby">
         <div class="tool-head">
-          <h2 id="title-ruby" class="tool-title">Ruby · ルビ</h2>
-          <button type="button" class="info-btn" data-help="ruby" aria-expanded="false" aria-controls="help-ruby" aria-label="Help for Ruby">ⓘ</button>
+          <h2 id="title-ruby" class="tool-title" data-i18n>Ruby · ルビ</h2>
+          <button type="button" class="info-btn" data-help="ruby" aria-expanded="false" aria-controls="help-ruby" aria-label="Help for Ruby" data-i18n-attr="aria-label">ⓘ</button>
         </div>
-        <p id="help-ruby" class="help-pop" hidden>
+        <p id="help-ruby" class="help-pop" hidden data-i18n>
           Select the base characters, enter the reading, then Apply.
         </p>
         <div class="tool-row">
@@ -184,24 +209,23 @@
             class="text-input grow-input"
             placeholder="ふりがな"
             aria-label="Ruby reading"
-            autocomplete="off"
-          />
-          <button type="button" id="btn-ruby-apply" class="btn-primary">Apply</button>
-          <button type="button" id="btn-ruby-remove" class="btn-secondary">Remove</button>
+            autocomplete="off" data-i18n-attr="aria-label" />
+          <button type="button" id="btn-ruby-apply" class="btn-primary" data-i18n>Apply</button>
+          <button type="button" id="btn-ruby-remove" class="btn-secondary" data-i18n>Remove</button>
         </div>
       </section>
 
       <!-- Jidori -->
       <section class="tool" aria-labelledby="title-jidori">
         <div class="tool-head">
-          <h2 id="title-jidori" class="tool-title">Jidori · 字取り</h2>
-          <button type="button" class="info-btn" data-help="jidori" aria-expanded="false" aria-controls="help-jidori" aria-label="Help for Jidori">ⓘ</button>
+          <h2 id="title-jidori" class="tool-title" data-i18n>Jidori · 字取り</h2>
+          <button type="button" class="info-btn" data-help="jidori" aria-expanded="false" aria-controls="help-jidori" aria-label="Help for Jidori" data-i18n-attr="aria-label">ⓘ</button>
         </div>
-        <p id="help-jidori" class="help-pop" hidden>
+        <p id="help-jidori" class="help-pop" hidden data-i18n>
           Fit the selection to N full-width cells (Word Fit Text).
         </p>
         <div class="tool-row">
-          <label class="inline-label" for="opt-jidori-n">Cells</label>
+          <label class="inline-label" for="opt-jidori-n" data-i18n>Cells</label>
           <input
             type="number"
             id="opt-jidori-n"
@@ -209,25 +233,24 @@
             min="1"
             max="40"
             value="5"
-            aria-label="Target cell count"
-          />
-          <button type="button" id="btn-jidori-apply" class="btn-primary">Apply</button>
-          <button type="button" id="btn-jidori-remove" class="btn-secondary">Remove</button>
+            aria-label="Target cell count" data-i18n-attr="aria-label" />
+          <button type="button" id="btn-jidori-apply" class="btn-primary" data-i18n>Apply</button>
+          <button type="button" id="btn-jidori-remove" class="btn-secondary" data-i18n>Remove</button>
         </div>
       </section>
 
       <!-- Characters -->
       <section class="tool tool-last" aria-labelledby="title-chars">
         <div class="tool-head">
-          <h2 id="title-chars" class="tool-title">Characters</h2>
-          <button type="button" class="info-btn" data-help="chars" aria-expanded="false" aria-controls="help-chars" aria-label="Help for Characters">ⓘ</button>
+          <h2 id="title-chars" class="tool-title" data-i18n>Characters</h2>
+          <button type="button" class="info-btn" data-help="chars" aria-expanded="false" aria-controls="help-chars" aria-label="Help for Characters" data-i18n-attr="aria-label">ⓘ</button>
         </div>
-        <p id="help-chars" class="help-pop" hidden>
+        <p id="help-chars" class="help-pop" hidden data-i18n>
           Insert a composer drawing, or copy canonical Unicode (說㆒㆑者). Desktop Word for composed insert.
         </p>
         <div class="tool-row tool-row-wrap">
-          <button type="button" id="btn-composed-insert" class="btn-primary">Insert composed</button>
-          <button type="button" id="btn-plain" class="btn-secondary">Copy plain text</button>
+          <button type="button" id="btn-composed-insert" class="btn-primary" data-i18n>Insert composed</button>
+          <button type="button" id="btn-plain" class="btn-secondary" data-i18n>Copy plain text</button>
         </div>
         <textarea
           id="composed-paste"
@@ -235,8 +258,7 @@
           hidden
           rows="3"
           spellcheck="false"
-          aria-label="Paste the composed drawing here"
-        ></textarea>
+          aria-label="Paste the composed drawing here" data-i18n-attr="aria-label"></textarea>
         <textarea
           id="export-copy"
           class="fallback-box"
@@ -244,8 +266,7 @@
           readonly
           rows="3"
           spellcheck="false"
-          aria-label="Export text for manual copy"
-        ></textarea>
+          aria-label="Export text for manual copy" data-i18n-attr="aria-label"></textarea>
       </section>
     </div>
 
@@ -255,7 +276,7 @@
       role="status"
       aria-live="polite"
       data-kind=""
-    >Ready</div>
+    data-i18n>Ready</div>
   </div>
 
   <script src="taskpane.js"></script>

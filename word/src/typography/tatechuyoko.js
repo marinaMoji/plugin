@@ -2,6 +2,7 @@
  * Tate-chū-yoko (縦中横) — Word `w:eastAsianLayout w:vert`.
  */
 
+import { t, N_ } from "../i18n.js";
 import {
   applyTatechuyokoInOoxml,
   clearEastAsianLayoutInOoxml,
@@ -39,11 +40,11 @@ export async function runApplyTatechuyoko(hooks = {}) {
 
   const decision = classifySelection(text);
   if (decision.verdict === REFUSE) {
-    throw new Error(decision.message_en || "Cannot apply tate-chū-yoko.");
+    throw new Error(t(decision.message_en || N_("Cannot apply tate-chū-yoko.")));
   }
   if (decision.verdict === CONFIRM) {
-    if (!(await confirmFn(decision.message_en))) {
-      throw new Error("Cancelled.");
+    if (!(await confirmFn(t(decision.message_en)))) {
+      throw new Error(t("Cancelled."));
     }
   }
 
@@ -51,17 +52,13 @@ export async function runApplyTatechuyoko(hooks = {}) {
   await patchSelectionOoxml(
     ({ text: current, ooxml }) => {
       if (current !== text) {
-        throw new Error("The selection changed. Select the text again, then Apply.");
+        throw new Error(t("The selection changed. Select the text again, then Apply."));
       }
       if (ooxmlHasWarichu(ooxml)) {
-        throw new Error(
-          "This selection is warichū. Remove warichū first — Word cannot combine both."
-        );
+        throw new Error(t("This selection is warichū. Remove warichū first — Word cannot combine both."));
       }
       if (ooxmlHasRuby(ooxml)) {
-        throw new Error(
-          "This selection has ruby. Remove ruby first, or apply tate-chū-yoko to a separate span."
-        );
+        throw new Error(t("This selection has ruby. Remove ruby first, or apply tate-chū-yoko to a separate span."));
       }
       applied = true;
       return applyTatechuyokoInOoxml(ooxml);
@@ -69,13 +66,13 @@ export async function runApplyTatechuyoko(hooks = {}) {
     {}
   );
 
-  if (!applied) return "Done.";
-  return "Applied tate-chū-yoko (visible in vertical text).";
+  if (!applied) return t("Done.");
+  return t("Applied tate-chū-yoko (visible in vertical text).");
 }
 
 export async function runRemoveTatechuyoko() {
   await patchSelectionOoxml(({ ooxml }) => clearEastAsianLayoutInOoxml(ooxml), {});
-  return "Removed tate-chū-yoko / East Asian layout on the selection.";
+  return t("Removed tate-chū-yoko / East Asian layout on the selection.");
 }
 
 export { classifySelection, OK, CONFIRM, REFUSE };

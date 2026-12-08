@@ -39,9 +39,18 @@
     memoryId = id;
   }
 
-  function setStatus(text) {
+  function tr(msgid, vars) {
+    var plugin = window.Asc && window.Asc.plugin;
+    var text = plugin && plugin.tr ? plugin.tr(msgid) : msgid;
+    for (var name in vars || {}) text = text.split("{" + name + "}").join(String(vars[name]));
+    return text;
+  }
+
+  function setStatus(msgid, vars) {
     var el = document.getElementById("composer-status");
-    if (el) el.textContent = text;
+    if (!el) return;
+    el.mmMessage = [msgid, vars]; // re-shown by onTranslate (kaeriten.js)
+    el.textContent = tr(msgid, vars);
   }
 
   function svgSize(svg) {
@@ -83,7 +92,7 @@
         }
       };
       img.onerror = function () {
-        reject(new Error("SVG could not be rendered"));
+        reject(new Error(tr("SVG could not be rendered")));
       };
       img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     });
@@ -100,7 +109,7 @@
       heightPx +
       '" alt="marinaMoji composed character"/>';
     if (!window.Asc || !window.Asc.plugin || !window.Asc.plugin.executeMethod) {
-      throw new Error("ONLYOFFICE plugin API is not ready");
+      throw new Error(tr("ONLYOFFICE plugin API is not ready"));
     }
     window.Asc.plugin.executeMethod("PasteHtml", [html]);
   }
@@ -210,7 +219,7 @@
     if (typeof text !== "string" || !text) return false;
     id = Number(id) || Date.now();
     if (!opts.force && id <= Math.max(lastSeenId(), memoryId)) {
-      setStatus("Already tried this character (id " + id + "). Click Insert composed to retry.");
+      setStatus("Already tried this character (id {id}). Click Insert composed to retry.", { id: id });
       return false;
     }
     if (!opts.force && Date.now() - id > MAX_AGE_MS) {
@@ -286,7 +295,7 @@
     if (typeof svg !== "string" || svg.indexOf("<svg") < 0) return false;
     id = Number(id) || Date.now();
     if (!opts.force && id <= Math.max(lastSeenId(), memoryId)) {
-      setStatus("Already tried this drawing (id " + id + "). Click Insert composed to retry.");
+      setStatus("Already tried this drawing (id {id}). Click Insert composed to retry.", { id: id });
       return false;
     }
     if (!opts.force && Date.now() - id > MAX_AGE_MS) {
@@ -310,16 +319,17 @@
       .then(function (ok) {
         if (ok) {
           rememberId(id);
-          setStatus(
-            "Inserted composed character" +
-              (typeof ok === "number" ? " at " + ok + " pt." : ".")
-          );
+          if (typeof ok === "number") {
+            setStatus("Inserted composed character at {size} pt.", { size: ok });
+          } else {
+            setStatus("Inserted composed character.");
+          }
         } else {
           setStatus("Insert failed. Click in the document, then try Insert composed.");
         }
       })
       .catch(function (e) {
-        setStatus("Insert failed: " + (e && e.message ? e.message : e));
+        setStatus("Insert failed: {detail}", { detail: e && e.message ? e.message : e });
       })
       .then(function () {
         busy = false;

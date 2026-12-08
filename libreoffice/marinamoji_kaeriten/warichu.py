@@ -14,6 +14,16 @@ Remove is caret-aware: a collapsed cursor inside a combine span clears the whole
 
 from __future__ import annotations
 
+try:
+    from marinamoji_l10n import tr, ui_lang
+except ImportError:  # partial install: English
+
+    def tr(msgid, lang=None):
+        return msgid
+
+    def ui_lang():
+        return "en"
+
 
 def _get_document():
     try:
@@ -106,6 +116,7 @@ def _get_selection_range(doc, *, allow_collapsed=False):
 
 
 def _message(doc, title, text, kind="warning"):
+    title, text = tr(title), tr(text)
     try:
         from com.sun.star.awt.MessageBoxButtons import BUTTONS_OK
         from com.sun.star.awt.MessageBoxType import ERRORBOX, INFOBOX, WARNINGBOX

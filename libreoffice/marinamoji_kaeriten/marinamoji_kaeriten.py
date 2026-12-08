@@ -1874,8 +1874,8 @@ def emphasis_apply_tooltip(*_args):
     try:
         doc = _get_document()
     except RuntimeError:
-        return "Apply emphasis marks — Black sesame"
-    return _emphasis.apply_style_tooltip(doc, "en")
+        doc = None
+    return _emphasis.apply_style_tooltip(doc)
 
 
 def apply_tatechuyoko(*_args):

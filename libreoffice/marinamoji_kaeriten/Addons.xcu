@@ -50,6 +50,8 @@
           <prop oor:name="Title" oor:type="xs:string">
             <value>Render kaeriten</value>
             <value xml:lang="en-US">Render kaeriten</value>
+            <value xml:lang="ja">返り点を表示</value>
+            <value xml:lang="fr">Afficher les kaeriten</value>
           </prop>
           <prop oor:name="Target" oor:type="xs:string">
             <value>_self</value>
@@ -65,6 +67,8 @@
           <prop oor:name="Title" oor:type="xs:string">
             <value>Unrender kaeriten</value>
             <value xml:lang="en-US">Unrender kaeriten</value>
+            <value xml:lang="ja">返り点を文字に戻す</value>
+            <value xml:lang="fr">Revenir aux caractères kaeriten</value>
           </prop>
           <prop oor:name="Target" oor:type="xs:string">
             <value>_self</value>
@@ -80,6 +84,8 @@
           <prop oor:name="Title" oor:type="xs:string">
             <value>Toggle vertical page</value>
             <value xml:lang="en-US">Toggle vertical page</value>
+            <value xml:lang="ja">ページの縦書きを切り替え</value>
+            <value xml:lang="fr">Basculer la page en écriture verticale</value>
           </prop>
           <prop oor:name="Target" oor:type="xs:string">
             <value>_self</value>
@@ -334,6 +340,8 @@
           <prop oor:name="Title" oor:type="xs:string">
             <value>Copy plain text</value>
             <value xml:lang="en-US">Copy plain text</value>
+            <value xml:lang="ja">プレーンテキストをコピー</value>
+            <value xml:lang="fr">Copier le texte brut</value>
           </prop>
           <prop oor:name="Target" oor:type="xs:string">
             <value>_self</value>
